@@ -1,0 +1,50 @@
+<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode">
+  <!-- Sun: shown in dark mode (tap to go light) -->
+  <svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+  </svg>
+  <!-- Moon: shown in light mode (tap to go dark) -->
+  <svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+  </svg>
+</button>
+
+<script>
+  const btn = document.getElementById('theme-toggle');
+  const root = document.documentElement;
+  const systemLight = window.matchMedia('(prefers-color-scheme: light)');
+  const current = () => root.dataset.theme || (systemLight.matches ? 'light' : 'dark');
+
+  function label() {
+    btn.setAttribute('aria-label', current() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  label();
+  systemLight.addEventListener('change', label);
+
+  btn.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('glint-theme', next); } catch {}
+    label();
+    window.umami?.track('theme_switched', { theme: next });
+  });
+</script>
+
+<style>
+  .theme-toggle {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); background: var(--s1); color: var(--t1);
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .theme-toggle:hover { border-color: var(--ctl); }
+  .icon.moon { display: none; }
+  /* Light mode shows the moon, dark mode shows the sun */
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .icon.sun { display: none; }
+    :global(:root:not([data-theme='dark'])) .icon.moon { display: block; }
+  }
+  :global(:root[data-theme='light']) .icon.sun { display: none; }
+  :global(:root[data-theme='light']) .icon.moon { display: block; }
+</style>

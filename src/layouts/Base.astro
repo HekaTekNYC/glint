@@ -2,6 +2,7 @@
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
 
 const {
   title = 'Glint · Know before you go',
@@ -17,6 +18,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>
+      // Apply a saved theme before the page paints, so there's no flash
+      try { const t = localStorage.getItem('glint-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -41,7 +46,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
           <span class="name">Glint</span>
           <span class="tag subtle">The NYC subway, with riders</span>
         </a>
-        <a class="link join-link" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join the waitlist</a>
+        <div class="header-actions">
+          <a class="link join-link" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join the waitlist</a>
+          <ThemeToggle />
+        </div>
       </header>
       <slot />
       <Footer />
@@ -55,5 +63,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   .tile { width: 40px; height: 40px; border-radius: 12px; background: #6366f1; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
   .name { font-weight: 700; font-size: 19px; }
   .tag { font-size: 14px; }
+  @media (max-width: 600px) { .tag { display: none; } .site-header { flex-wrap: nowrap; } }
+  .header-actions { display: flex; align-items: center; gap: 16px; }
   .join-link { font-size: 15px; font-weight: 600; }
 </style>

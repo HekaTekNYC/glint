@@ -259,15 +259,15 @@ const lineName = (l) => l.name || `${l.id} train`;
   .lines { gap: 6px; }
   .chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--ctl);
+    min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--ctl);
     background: transparent; color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
   .chip.os { min-width: 120px; }
   .chip[aria-pressed='true'] { border-color: #6366f1; background: var(--sel); box-shadow: inset 0 0 0 1px #6366f1; }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
-  .chip.line { min-width: 44px; padding: 4px; border: 0; }
+  .chip.line { min-width: 44px; padding: 4px; border: 0; border-radius: 999px; }
   .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px #6366f1; }
-  .chip.line.other { border: 1px solid var(--ctl); padding: 4px 14px; }
+  .chip.line.other { border: 1px solid var(--ctl); padding: 4px 14px; border-radius: 12px; }
   .main-tag { font-size: 11px; font-weight: 700; color: var(--acc); padding-right: 4px; }
   .check { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--t2); cursor: pointer; }
   .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: #4F46E5; }

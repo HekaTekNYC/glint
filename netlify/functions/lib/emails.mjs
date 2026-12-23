@@ -57,7 +57,7 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 <p class="t2" style="${P}color:#475569;">We're bringing riders into the Glint beta in groups, so people who share a commute can benefit from each other's reports. Joining the waitlist doesn't guarantee a spot in the first group.</p>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 16px;"><tr><td style="padding:18px;">
-<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4338CA;">WHAT HAPPENS NEXT</p>
+<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4F46E5;">WHAT HAPPENS NEXT</p>
 <ol class="t2" style="margin:0;padding-left:20px;font-size:16px;line-height:1.6;color:#475569;">
 <li>We review sign-ups and organize testing groups.</li>
 <li>If you're picked for a group, we email your invitation and install steps.</li>
@@ -65,7 +65,7 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 </ol></td></tr></table>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 22px;"><tr><td style="padding:18px;">
-<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4338CA;">WHAT YOU TOLD US</p>
+<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4F46E5;">WHAT YOU TOLD US</p>
 <p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">${linesHtml} Main line: <strong>${esc(mainLabel)}</strong></p>
 <p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">Usually rides: <strong>${esc(timesText)}</strong></p>
 <p class="t1" style="margin:0 0 10px;font-size:16px;line-height:1.6;color:#0F172A;">Phone: <strong>${phone}</strong></p>
@@ -74,10 +74,10 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 
 <p class="t1" style="margin:0 0 8px;font-size:18px;font-weight:700;color:#0F172A;">Know someone who rides with you?</p>
 <p class="t2" style="${P}color:#475569;">The more riders on the same lines, the more useful the reports become. Share the page so they can join for themselves.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;"><tr><td style="border-radius:999px;background:#6366f1;">
-<a href="${esc(shareUrl)}" style="display:inline-block;padding:16px 28px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none;border-radius:999px;">Share the sign-up page</a>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;"><tr><td style="border-radius:12px;background:#6366f1;">
+<a href="${esc(shareUrl)}" style="display:inline-block;padding:16px 28px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none;border-radius:12px;">Share the sign-up page</a>
 </td></tr></table>
-<p class="t3" style="margin:0 0 22px;font-size:14px;color:#525E73;">Or copy this link: <span class="acc"><a href="${esc(shareUrl)}" style="color:#4338CA;">${esc(shareUrl)}</a></span></p>
+<p class="t3" style="margin:0 0 22px;font-size:14px;color:#525E73;">Or copy this link: <span class="acc"><a href="${esc(shareUrl)}" style="color:#4F46E5;">${esc(shareUrl)}</a></span></p>
 
 <p class="t2" style="${P}color:#475569;">Thanks for being part of Glint from the beginning.</p>
 <p class="t2" style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#475569;">See you on the train,<br><strong class="t1" style="color:#0F172A;">Kat and Celeste</strong><br>Co-founders of Glint</p>
@@ -86,7 +86,7 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 Glint is independent and not affiliated with the MTA. It is not an emergency service. In an emergency, call 911.<br><br>
 You're getting this because you joined the Glint beta waitlist. We'll only email you about your spot unless you chose to get news too.<br><br>
 HekaTek LLC · ${esc(mailingAddress)}<br>
-<span class="acc"><a href="${esc(siteUrl)}/privacy" style="color:#4338CA;">Privacy policy</a></span>
+<span class="acc"><a href="${esc(siteUrl)}/privacy" style="color:#4F46E5;">Privacy policy</a></span>
 </td></tr></table>
 
 </td></tr></table>
