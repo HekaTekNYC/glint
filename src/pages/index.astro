@@ -1,0 +1,185 @@
+---
+import Base from '../layouts/Base.astro';
+import WaitlistForm from '../components/WaitlistForm.astro';
+import { WITHOUT, WITH_GLINT, POINTS, STEPS, FAQ } from '../data/content.js';
+---
+<Base>
+  <main class="sections">
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="hero-text">
+        <span class="eyebrow">Private beta · NYC subway</span>
+        <h1 id="hero-h">Know before you go.</h1>
+        <p class="lead muted">Live trains and arrivals, plus what riders are seeing right now: delays, crowding, elevators out. Other riders confirm what they see, and official MTA alerts sit right alongside. So you can pick your route before you reach the platform.</p>
+        <div class="cta-row">
+          <a href="#join" class="cta" data-umami-event="cta_click" data-umami-event-location="hero">Join the beta waitlist</a>
+          <span class="subtle note">Free beta for iPhone and Android, as each version is ready. Invites go out in small groups.</span>
+        </div>
+      </div>
+      <figure class="hero-fig">
+        <div class="card station" role="img" aria-label="Illustration of a station view: next trains, one rider report confirmed by three riders, and an official MTA alert">
+          <div class="st-head"><strong>86 St</strong><span class="subtle">Downtown</span></div>
+          <div class="arr"><span><span class="bullet sm" style="background:#00933C">6</span>Brooklyn Bridge</span><span class="muted">4 min</span></div>
+          <div class="arr"><span><span class="bullet sm" style="background:#00933C">6</span>Brooklyn Bridge</span><span class="muted">11 min</span></div>
+          <div class="report">
+            <span class="small subtle">Rider report · 3 min ago</span>
+            <strong>Trains held at 68 St</strong>
+            <span class="small ok">3 riders confirmed</span>
+          </div>
+          <div class="alert">
+            <span class="small subtle">Official MTA alert</span>
+            <span class="muted">Downtown 6 trains are running with delays.</span>
+          </div>
+        </div>
+        <figcaption class="subtle small">Illustration only, not a screenshot of the app.</figcaption>
+      </figure>
+    </section>
+
+    <section class="story" aria-labelledby="story-h">
+      <h2 id="story-h">The same morning, two ways</h2>
+      <div class="story-grid">
+        <div class="card timeline">
+          <strong class="tl-label subtle">Without Glint</strong>
+          {WITHOUT.map((r) => <div class="tl-row"><span class="tl-t">{r.t}</span><span class="muted">{r.s}</span></div>)}
+        </div>
+        <div class="card timeline with">
+          <strong class="tl-label acc">With Glint</strong>
+          {WITH_GLINT.map((r) => <div class="tl-row"><span class="tl-t">{r.t}</span><span class="muted">{r.s}</span></div>)}
+        </div>
+      </div>
+      <p class="subtle small">A made-up example of how Glint is meant to help. Not results from real riders.</p>
+    </section>
+
+    <section aria-labelledby="diff-h" class="diff">
+      <h2 id="diff-h">What makes Glint different</h2>
+      <div class="points">
+        {POINTS.map((p) => <div class="point"><h3>{p.title}</h3><p class="muted">{p.body}</p></div>)}
+      </div>
+    </section>
+
+    <section id="join" aria-labelledby="join-h" class="join">
+      <h2 id="join-h">Get on the waitlist</h2>
+      <p class="muted">Three quick questions. Joining doesn't guarantee a spot in the first group.</p>
+      <WaitlistForm />
+    </section>
+
+    <section aria-labelledby="fr-h" class="fr">
+      <div class="badge" aria-hidden="true">
+        <span class="b-label">Founding Rider</span>
+        <span class="b-num">#0042</span>
+        <span class="b-sub">Numbered in order</span>
+      </div>
+      <div class="fr-text">
+        <h2 id="fr-h">Help build it. Get recognized for it.</h2>
+        <p class="muted">Early testers who help shape Glint will be recognized as Founding Riders, with a numbered badge. We'll share exactly how testers qualify before invitations go out.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="fo-h" class="founders">
+      <div class="initials" aria-hidden="true"><span>K</span><span>C</span></div>
+      <div class="fo-text">
+        <h2 id="fo-h">Two developers, one shared goal</h2>
+        <p class="muted">We're Kat and Celeste, two independent software developers building a subway app around the people who ride it. Celeste is in New York and Kat works from Utah. We're building Glint with riders, not just for them, so your reports and feedback shape what it becomes.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="do-h" class="testers">
+      <h2 id="do-h">What beta testers do</h2>
+      <ol class="steps">
+        {STEPS.map((s, i) => <li><span class="num" aria-hidden="true">{i + 1}</span><span class="muted">{s}</span></li>)}
+      </ol>
+      <p class="subtle">We invite people in groups who share commutes, so testers on the same line can benefit from each other's reports. You never need to change how or when you ride.</p>
+    </section>
+
+    <section aria-labelledby="faq-h" class="faq">
+      <h2 id="faq-h">Questions</h2>
+      {FAQ.map((f) => (
+        <details>
+          <summary><span>{f.q}</span><span class="plus" aria-hidden="true">+</span></summary>
+          <p class="muted">{f.a}</p>
+        </details>
+      ))}
+    </section>
+  </main>
+</Base>
+
+<style>
+  .sections { display: flex; flex-direction: column; gap: 80px; }
+  @media (max-width: 720px) { .sections { gap: 56px; } }
+  .small { font-size: 13px; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .acc { color: var(--acc); }
+
+  /* Hero */
+  .hero { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; }
+  .hero-text { flex: 1 1 520px; display: flex; flex-direction: column; gap: 18px; }
+  .lead { font-size: 20px; line-height: 1.5; max-width: 540px; }
+  .cta-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .note { font-size: 15px; line-height: 1.4; }
+  .hero-fig { flex: 1 1 320px; max-width: 380px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .station { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .st-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+  .st-head span { font-size: 13px; }
+  .arr { display: flex; justify-content: space-between; font-size: 15px; }
+  .arr > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+  .arr .muted { font-variant-numeric: tabular-nums; }
+  .report { border-radius: 12px; background: var(--s2); padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+  .alert { border-radius: 12px; border: 1px dashed var(--ctl); padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  @media (max-width: 720px) { .lead { font-size: 18px; } .hero-fig { max-width: none; } }
+
+  /* Story */
+  .story { display: flex; flex-direction: column; gap: 16px; }
+  .story-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+  .timeline { flex: 1 1 400px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .timeline.with { border: 2px solid #6366f1; padding: 21px; }
+  .tl-label { font-size: 15px; }
+  .tl-row { display: flex; gap: 14px; font-size: 16px; line-height: 1.5; }
+  .tl-t { flex: none; width: 70px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Different */
+  .diff { display: flex; flex-direction: column; gap: 20px; }
+  .points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+  .point { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--line); padding-top: 14px; }
+  .point h3 { font-size: 19px; line-height: 1.25; }
+  .point p { font-size: 16px; line-height: 1.55; }
+  @media (max-width: 720px) { .points { grid-template-columns: 1fr; } }
+
+  /* Join: comes right after "different" on every screen size so the form is reached early */
+  .join { display: flex; flex-direction: column; gap: 14px; max-width: 680px; width: 100%; margin: 0 auto; scroll-margin-top: 24px; }
+
+  /* Founding Rider */
+  .fr { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; border-radius: 24px; border: 1px solid var(--line); background: var(--frg); padding: 28px; }
+  .badge { flex: none; width: 176px; height: 176px; border-radius: 28px; background: #6366f1; color: #fff; box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .b-label { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  .b-num { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .b-sub { font-size: 12px; opacity: .9; }
+  .fr-text { flex: 1 1 340px; display: flex; flex-direction: column; gap: 10px; }
+  .fr-text p { font-size: 17px; line-height: 1.55; }
+  @media (max-width: 720px) { .fr { padding: 20px; } }
+
+  /* Founders */
+  .founders { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+  .initials { display: flex; gap: 10px; }
+  .initials span { width: 64px; height: 64px; border-radius: 50%; background: var(--s2); border: 1px dashed var(--ctl); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--t2); }
+  .fo-text { flex: 1 1 420px; display: flex; flex-direction: column; gap: 8px; }
+  .fo-text h2 { font-size: 26px; line-height: 1.2; }
+  .fo-text p { font-size: 16px; line-height: 1.6; }
+
+  /* Testers */
+  .testers { display: flex; flex-direction: column; gap: 16px; }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sel); color: var(--acc); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+  .steps li .muted { padding-top: 3px; }
+  .testers > p { font-size: 15px; line-height: 1.55; }
+  @media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
+
+  /* FAQ */
+  .faq { display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+  .faq h2 { margin-bottom: 6px; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  .plus { color: var(--acc); font-size: 22px; line-height: 1; transition: transform .15s; }
+  details[open] .plus { transform: rotate(45deg); }
+  details p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; }
+</style>

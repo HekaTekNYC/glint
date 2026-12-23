@@ -1,0 +1,285 @@
+---
+import { LINES, TIMES, SOURCES } from '../data/content.js';
+const lineName = (l) => l.name || `${l.id} train`;
+---
+<div class="card form-card">
+  <form id="waitlist" novalidate>
+    <div class="summary" id="err-summary" role="alert" tabindex="-1" hidden></div>
+
+    <div class="field">
+      <label for="email">Email <span class="opt">(required)</span></label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-err" required />
+      <p class="err" id="email-err" hidden>Enter an email address, like name@example.com</p>
+    </div>
+
+    <fieldset class="field">
+      <legend>Your phone <span class="opt">(required)</span></legend>
+      <div class="row" id="os-group">
+        <button type="button" class="chip os" data-os="ios" aria-pressed="false">iPhone</button>
+        <button type="button" class="chip os" data-os="android" aria-pressed="false">Android</button>
+      </div>
+      <p class="err" id="os-err" hidden>Choose iPhone or Android</p>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Which lines do you ride most? <span class="opt">(required)</span></legend>
+      <p class="hint">Pick up to 3. Your first pick is your main line.</p>
+      <div class="row lines" id="line-group">
+        {LINES.map((l) => (
+          <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
+            <span class:list={['bullet', { dark: l.dark, sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
+            <span class="main-tag" aria-hidden="true" hidden>MAIN</span>
+          </button>
+        ))}
+        <button type="button" class="chip line other" data-line="other" data-name="Other line" aria-pressed="false">Other<span class="main-tag" aria-hidden="true" hidden>MAIN</span></button>
+      </div>
+      <p class="hint live" id="line-summary" aria-live="polite">No lines picked yet.</p>
+      <p class="err" id="line-err" hidden>Pick at least one line, or Other</p>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>When do you usually ride? <span class="opt">(optional)</span></legend>
+      <p class="hint">Helps us put riders with overlapping commutes in the same group.</p>
+      <div class="row" id="time-group">
+        {TIMES.map(([id, label]) => (
+          <button type="button" class="chip time" data-time={id} aria-pressed="false">{label}</button>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="source">How did you hear about us? <span class="opt">(optional)</span></label>
+      <select id="source" name="source">
+        <option value="">Choose one</option>
+        {SOURCES.map(([v, l]) => <option value={v}>{l}</option>)}
+      </select>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="news" name="news" />
+      <span>Also send me occasional Glint news <span class="opt">(optional)</span>. Beta emails about your spot are sent either way.</span>
+    </label>
+
+    <!-- Bots fill this in; people never see it -->
+    <div class="hp" aria-hidden="true">
+      <label>Company <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+    </div>
+
+    <div class="summary" id="server-err" role="alert" hidden>
+      <strong>We couldn't save that just now.</strong><br />Nothing was lost. Please try again in a moment.
+    </div>
+
+    <button type="submit" class="cta submit" id="submit">Join the beta waitlist</button>
+    <p class="privacy">We use your email to run the waitlist and send beta emails, and your answers to form testing groups. We don't sell personal data. <a class="link" href="/privacy">Privacy policy</a></p>
+  </form>
+
+  <div id="done" role="status" tabindex="-1" hidden>
+    <p class="done-title">You're on the waitlist.</p>
+    <p class="muted">We've sent a confirmation to your inbox (check spam if you don't see it). If you're picked for a testing group, we'll email your invitation and install steps.</p>
+    <div class="share">
+      <p class="share-title">Know someone who rides with you?</p>
+      <p class="muted">Share the page. Each person joins for themselves.</p>
+      <div class="share-row">
+        <input id="share-link" class="share-input" readonly aria-label="Your share link" />
+        <button type="button" class="cta copy" id="copy">Copy link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('waitlist');
+  const state = { os: null, lines: [], times: new Set() };
+  const $ = (id) => document.getElementById(id);
+  const MAX = 3;
+
+  // Phone
+  form.querySelectorAll('.os').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.os = b.dataset.os;
+      form.querySelectorAll('.os').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    })
+  );
+
+  // Lines: up to 3, first is main
+  const lineBtns = [...form.querySelectorAll('.line')];
+  function renderLines() {
+    const full = state.lines.length >= MAX;
+    lineBtns.forEach((b) => {
+      const i = state.lines.indexOf(b.dataset.line);
+      b.setAttribute('aria-pressed', String(i >= 0));
+      b.disabled = full && i < 0;
+      b.querySelector('.main-tag').hidden = i !== 0;
+      b.setAttribute('aria-label', b.dataset.name + (i === 0 ? ', main line' : i > 0 ? ', also ride' : ''));
+    });
+    const names = state.lines.map((id) => (id === 'other' ? 'Other' : id));
+    $('line-summary').textContent = names.length
+      ? `Main line: ${names[0]}.` + (names.length > 1 ? ` Also: ${names.slice(1).join(', ')}.` : '')
+      : 'No lines picked yet.';
+  }
+  lineBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.dataset.line;
+      const i = state.lines.indexOf(id);
+      if (i >= 0) state.lines.splice(i, 1);
+      else if (state.lines.length < MAX) state.lines.push(id);
+      renderLines();
+    })
+  );
+
+  // Times: "Variable schedule" is exclusive
+  const timeBtns = [...form.querySelectorAll('.time')];
+  timeBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.dataset.time;
+      if (id === 'var') {
+        const on = !state.times.has('var');
+        state.times.clear();
+        if (on) state.times.add('var');
+      } else {
+        state.times.delete('var');
+        state.times.has(id) ? state.times.delete(id) : state.times.add(id);
+      }
+      timeBtns.forEach((t) => t.setAttribute('aria-pressed', String(state.times.has(t.dataset.time))));
+    })
+  );
+
+  const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  function showErrors(moveFocus = true) {
+    const email = $('email');
+    const bad = { email: !emailOk(email.value.trim()), os: !state.os, line: state.lines.length === 0 };
+    email.setAttribute('aria-invalid', String(bad.email));
+    $('email-err').hidden = !bad.email;
+    $('os-err').hidden = !bad.os;
+    $('line-err').hidden = !bad.line;
+    const n = Object.values(bad).filter(Boolean).length;
+    const sum = $('err-summary');
+    sum.hidden = n === 0;
+    if (n) {
+      sum.innerHTML = `<strong>${n === 1 ? '1 thing needs fixing.' : n + ' things need fixing.'}</strong><br>Your answers are still here. Fix the marked fields and try again.`;
+      if (moveFocus) sum.focus();
+    }
+    return n === 0;
+  }
+
+  let attempted = false;
+  const recheck = () => { if (attempted) showErrors(false); };
+  form.addEventListener('click', (e) => { if (e.target.closest('.chip')) setTimeout(recheck, 0); });
+  $('email').addEventListener('input', recheck);
+
+  const ref = new URLSearchParams(location.search).get('ref');
+  let sending = false;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    $('server-err').hidden = true;
+    attempted = true;
+    if (!showErrors()) {
+      window.umami?.track('waitlist_validation_failed');
+      return;
+    }
+    sending = true;
+    const btn = $('submit');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.textContent = 'Joining the waitlist…';
+
+    const payload = {
+      email: $('email').value.trim(),
+      os: state.os,
+      lines: state.lines,
+      times: [...state.times],
+      source: $('source').value || null,
+      news: $('news').checked,
+      ref: ref || null,
+      company: form.company.value,
+      utm: Object.fromEntries(
+        ['utm_source', 'utm_medium', 'utm_campaign'].map((k) => [k, new URLSearchParams(location.search).get(k)])
+      ),
+    };
+
+    try {
+      const res = await fetch('/api/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      window.umami?.track('waitlist_submitted', {
+        os: state.os, line_count: state.lines.length, has_times: state.times.size > 0,
+        source: payload.source || 'none', news: payload.news,
+      });
+      $('share-link').value = data.shareUrl || location.origin;
+      form.hidden = true;
+      const done = $('done');
+      done.hidden = false;
+      done.focus();
+    } catch {
+      $('server-err').hidden = false;
+      window.umami?.track('waitlist_submit_failed');
+    } finally {
+      sending = false;
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = 'Join the beta waitlist';
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const v = $('share-link').value;
+    try { await navigator.clipboard.writeText(v); } catch { $('share-link').select(); }
+    $('copy').textContent = 'Copied';
+    window.umami?.track('waitlist_share_copied');
+  });
+</script>
+
+<style>
+  .form-card { padding: 28px; }
+  @media (max-width: 720px) { .form-card { padding: 20px; } }
+  form { display: flex; flex-direction: column; gap: 22px; }
+  form[hidden] { display: none; }
+  .err[hidden], .summary[hidden] { display: none; }
+  .field { display: flex; flex-direction: column; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  label, legend { font-size: 16px; font-weight: 600; padding: 0; }
+  legend { margin-bottom: 8px; }
+  .opt { font-weight: 500; color: var(--t3); }
+  .hint { font-size: 14px; color: var(--t3); line-height: 1.45; }
+  .hint.live { color: var(--t2); }
+  .err { font-size: 14px; font-weight: 600; color: var(--err); }
+  .summary { border-radius: 12px; border: 2px solid var(--err); background: var(--errbg); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
+  input[type='email'], select, .share-input {
+    width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ctl);
+    background: var(--inbg); color: var(--t1); font: inherit; font-size: 16px;
+  }
+  select option { color: #0F172A; }
+  input[aria-invalid='true'] { border: 2px solid var(--err); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lines { gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--ctl);
+    background: transparent; color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .chip.os { min-width: 120px; }
+  .chip[aria-pressed='true'] { border-color: #6366f1; background: var(--sel); box-shadow: inset 0 0 0 1px #6366f1; }
+  .chip:disabled { opacity: .4; cursor: not-allowed; }
+  .chip.line { min-width: 44px; padding: 4px; border: 0; }
+  .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px #6366f1; }
+  .chip.line.other { border: 1px solid var(--ctl); padding: 4px 14px; }
+  .main-tag { font-size: 11px; font-weight: 700; color: var(--acc); padding-right: 4px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--t2); cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: #4F46E5; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .submit { align-self: stretch; }
+  .privacy { font-size: 13px; line-height: 1.55; color: var(--t3); }
+  #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
+  #done[hidden] { display: none; }
+  .done-title { font-size: 22px; font-weight: 700; }
+  .share { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .share-title { font-weight: 600; }
+  .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .share-input { flex: 1 1 220px; width: auto; }
+  .copy { min-height: 48px; }
+</style>

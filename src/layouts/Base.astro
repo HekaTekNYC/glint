@@ -1,0 +1,59 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import Footer from '../components/Footer.astro';
+
+const {
+  title = 'Glint · Know before you go',
+  description = 'An independent NYC subway app with live trains, trip planning and reports from riders. Join the beta waitlist.',
+  noindex = false,
+} = Astro.props;
+
+const umamiSrc = import.meta.env.PUBLIC_UMAMI_SRC;
+const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#0B1120" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    {umamiSrc && umamiId && (
+      <script is:inline defer src={umamiSrc} data-website-id={umamiId} data-do-not-track="true"></script>
+    )}
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a href="/" class="brand" aria-label="Glint home">
+          <span class="tile" aria-hidden="true">G</span>
+          <span class="name">Glint</span>
+          <span class="tag subtle">The NYC subway, with riders</span>
+        </a>
+        <a class="link join-link" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join the waitlist</a>
+      </header>
+      <slot />
+      <Footer />
+    </div>
+  </body>
+</html>
+
+<style>
+  .site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--t1); text-decoration: none; }
+  .tile { width: 40px; height: 40px; border-radius: 12px; background: #6366f1; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+  .name { font-weight: 700; font-size: 19px; }
+  .tag { font-size: 14px; }
+  .join-link { font-size: 15px; font-weight: 600; }
+</style>
