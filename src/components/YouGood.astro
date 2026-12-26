@@ -117,6 +117,7 @@ const lineName = (l) => l.name || `${l.id} train`;
     const { backgroundColor, color } = getComputedStyle(pick);
     $('good-card').style.setProperty('--line-color', backgroundColor);
     $('good-card').style.setProperty('--line-ink', color);
+    $('good-card').dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(pick.dataset.line));
     $('good-badge').textContent = pick.dataset.line;
     $('good-badge').classList.toggle('sir', pick.dataset.line === 'SIR');
   }
@@ -185,6 +186,9 @@ const lineName = (l) => l.name || `${l.id} train`;
   .pick.sir { font-size: 17px; }
   .pick[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg-solid), 0 0 0 6px var(--t1); }
 
+  /* The MTA's dark blue is hard to see on the dark card, so the timeline uses a brighter blue there */
+  .result { --strip-color: var(--line-color); }
+  .result[data-blue='true'] { --strip-color: var(--good-blue); }
   .result { padding: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
   .result[hidden], .detail[hidden], .share[hidden] { display: none; }
   .main { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
@@ -215,8 +219,8 @@ const lineName = (l) => l.name || `${l.id} train`;
   .dirs :global(.dir-head) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 16px; line-height: 1.4; }
   .dirs :global(.dir-head .subtle) { font-size: 14px; }
   .dirs :global(.track) { position: relative; height: 66px; margin: 0 7px; }
-  .dirs :global(.track)::before { content: ''; position: absolute; left: -7px; right: -7px; top: 30px; height: 6px; border-radius: 3px; background: var(--line-color); }
-  .dirs :global(.dot) { position: absolute; top: 25px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--t1); }
+  .dirs :global(.track)::before { content: ''; position: absolute; left: -7px; right: -7px; top: 30px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--strip-color) 35%, var(--good-card)); }
+  .dirs :global(.dot) { position: absolute; top: 25px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--strip-color); }
   .dirs :global(.gap) { position: absolute; top: 29px; height: 8px; background: repeating-linear-gradient(90deg, var(--good-gap) 0 6px, transparent 6px 11px) center / 100% 3px no-repeat, var(--good-card); }
   .dirs :global(.gap-label) { position: absolute; top: 4px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--good-gap); }
   .dirs :global(.tick) { position: absolute; top: 46px; width: 40px; margin-left: -20px; text-align: center; font-size: 14px; line-height: 20px; color: var(--t2); font-variant-numeric: tabular-nums; }
