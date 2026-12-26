@@ -15,7 +15,7 @@ const lineName = (l) => l.name || `${l.id} train`;
 
   <div class="card result" id="good-card" hidden>
     <div class="main">
-      <h2 class="where" id="good-where"></h2>
+      <h2 class="where"><span class="bullet badge" id="good-badge" aria-hidden="true"></span><span id="good-where"></span></h2>
       <div role="status">
         <p class="answer" id="good-answer"></p>
         <p class="why" id="good-why"></p>
@@ -112,6 +112,15 @@ const lineName = (l) => l.name || `${l.id} train`;
     $('good-time').hidden = true;
   }
 
+  // The card takes on the color of the line that was picked
+  function paint(pick) {
+    const { backgroundColor, color } = getComputedStyle(pick);
+    $('good-card').style.setProperty('--line-color', backgroundColor);
+    $('good-card').style.setProperty('--line-ink', color);
+    $('good-badge').textContent = pick.dataset.line;
+    $('good-badge').classList.toggle('sir', pick.dataset.line === 'SIR');
+  }
+
   async function check(first) {
     const mine = ++request, id = line;
     const name = picks.find((p) => p.dataset.line === id).dataset.name;
@@ -141,6 +150,7 @@ const lineName = (l) => l.name || `${l.id} train`;
   }
   picks.forEach((p) => p.addEventListener('click', () => {
     line = p.dataset.line;
+    paint(p);
     picks.forEach((o) => o.setAttribute('aria-pressed', String(o === p)));
     history.replaceState(null, '', `?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), line })}${location.hash}`);
     check(true);
@@ -178,7 +188,8 @@ const lineName = (l) => l.name || `${l.id} train`;
   .result { padding: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
   .result[hidden], .detail[hidden], .share[hidden] { display: none; }
   .main { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
-  .where { font-size: 18px; line-height: 1.35; letter-spacing: 0; }
+  .where { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 1.35; letter-spacing: 0; }
+  .badge { flex: none; background: var(--line-color); color: var(--line-ink); }
   .answer { font-size: 80px; line-height: 1; letter-spacing: -0.035em; font-weight: 800; color: var(--tone, var(--t1)); }
   .result[data-answer='off'] .answer, .result[data-answer='unknown'] .answer, .result[data-answer='loading'] .answer { font-size: 44px; line-height: 1.1; }
   .result[data-answer='yeah'] { --tone: var(--good-yeah); }
@@ -204,9 +215,9 @@ const lineName = (l) => l.name || `${l.id} train`;
   .dirs :global(.dir-head) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 16px; line-height: 1.4; }
   .dirs :global(.dir-head .subtle) { font-size: 14px; }
   .dirs :global(.track) { position: relative; height: 66px; margin: 0 7px; }
-  .dirs :global(.track)::before { content: ''; position: absolute; left: -7px; right: -7px; top: 32px; height: 2px; background: var(--line); }
-  .dirs :global(.dot) { position: absolute; top: 26px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--t1); }
-  .dirs :global(.gap) { position: absolute; top: 30px; height: 6px; border-radius: 3px; background: var(--good-gap); }
+  .dirs :global(.track)::before { content: ''; position: absolute; left: -7px; right: -7px; top: 30px; height: 6px; border-radius: 3px; background: var(--line-color); }
+  .dirs :global(.dot) { position: absolute; top: 25px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--t1); }
+  .dirs :global(.gap) { position: absolute; top: 29px; height: 8px; background: repeating-linear-gradient(90deg, var(--good-gap) 0 6px, transparent 6px 11px) center / 100% 3px no-repeat, var(--good-card); }
   .dirs :global(.gap-label) { position: absolute; top: 4px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--good-gap); }
   .dirs :global(.tick) { position: absolute; top: 46px; width: 40px; margin-left: -20px; text-align: center; font-size: 14px; line-height: 20px; color: var(--t2); font-variant-numeric: tabular-nums; }
 
