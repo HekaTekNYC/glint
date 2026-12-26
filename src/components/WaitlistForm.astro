@@ -1,20 +1,24 @@
 ---
-import { LINES, TIMES, SOURCES } from '../data/content.js';
-const lineName = (l) => l.name || `${l.id} train`;
+import { LINES, LINE_ORDER, lineName, TIMES, SOURCES } from '../data/content.js';
+const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 ---
-<div class="card form-card">
+<div class="form-box">
   <form id="waitlist" novalidate>
+    <div class="intro">
+      <h3>Tell us a little about your commute.</h3>
+      <p>We ask so we can bring riders with similar commutes together.</p>
+    </div>
     <div class="summary" id="err-summary" role="alert" tabindex="-1" hidden></div>
 
     <div class="field">
-      <label for="email">Email <span class="opt">(required)</span></label>
+      <label for="email">Email address <span class="opt">(required)</span></label>
       <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-err" required />
       <p class="err" id="email-err" hidden>Enter an email address, like name@example.com</p>
     </div>
 
     <fieldset class="field">
-      <legend>Your phone <span class="opt">(required)</span></legend>
-      <div class="row" id="os-group">
+      <legend>What phone do you use? <span class="opt">(required)</span></legend>
+      <div class="two" id="os-group">
         <button type="button" class="chip os" data-os="ios" aria-pressed="false">iPhone</button>
         <button type="button" class="chip os" data-os="android" aria-pressed="false">Android</button>
       </div>
@@ -23,9 +27,9 @@ const lineName = (l) => l.name || `${l.id} train`;
 
     <fieldset class="field">
       <legend>Which lines do you ride most? <span class="opt">(required)</span></legend>
-      <p class="hint">Pick up to 3. Your first pick is your main line.</p>
-      <div class="row lines" id="line-group">
-        {LINES.map((l) => (
+      <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3. Your first pick is your main line.</p>
+      <div class="lines" id="line-group">
+        {lines.map((l) => (
           <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
             <span class:list={['bullet', { dark: l.dark, sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
             <span class="main-tag" aria-hidden="true" hidden>MAIN</span>
@@ -33,14 +37,12 @@ const lineName = (l) => l.name || `${l.id} train`;
         ))}
         <button type="button" class="chip line other" data-line="other" data-name="Other line" aria-pressed="false">Other<span class="main-tag" aria-hidden="true" hidden>MAIN</span></button>
       </div>
-      <p class="hint live" id="line-summary" aria-live="polite">No lines picked yet.</p>
       <p class="err" id="line-err" hidden>Pick at least one line, or Other</p>
     </fieldset>
 
     <fieldset class="field">
       <legend>When do you usually ride? <span class="opt">(optional)</span></legend>
-      <p class="hint">Helps us put riders with overlapping commutes in the same group.</p>
-      <div class="row" id="time-group">
+      <div class="times" id="time-group">
         {TIMES.map(([id, label]) => (
           <button type="button" class="chip time" data-time={id} aria-pressed="false">{label}</button>
         ))}
@@ -57,7 +59,7 @@ const lineName = (l) => l.name || `${l.id} train`;
 
     <label class="check">
       <input type="checkbox" id="news" name="news" />
-      <span>Also send me occasional Glint news <span class="opt">(optional)</span>. Beta emails about your spot are sent either way.</span>
+      <span>Send me occasional Glint news <span class="opt">(optional)</span></span>
     </label>
 
     <!-- Bots fill this in; people never see it -->
@@ -69,13 +71,13 @@ const lineName = (l) => l.name || `${l.id} train`;
       <strong>We couldn't save that just now.</strong><br />Nothing was lost. Please try again in a moment.
     </div>
 
-    <button type="submit" class="cta submit" id="submit">Join the beta waitlist</button>
-    <p class="privacy">We use your email to run the waitlist and send beta emails, and your answers to form testing groups. We don't sell personal data. <a class="link" href="/privacy">Privacy policy</a></p>
+    <button type="submit" class="cta submit" id="submit">I want in</button>
+    <p class="privacy">Free to join. Invitations roll out in small groups, and signing up doesn't guarantee a spot. We use your answers to run the list and form testing groups. We don't sell personal data. <a class="link" href="/privacy">Privacy policy</a></p>
   </form>
 
   <div id="done" role="status" tabindex="-1" hidden>
-    <p class="done-title">You're on the waitlist.</p>
-    <p class="muted">We've sent a confirmation to your inbox (check spam if you don't see it). If you're picked for a testing group, we'll email your invitation and install steps.</p>
+    <p class="done-title">You're on the list.</p>
+    <p class="muted">We've sent a confirmation to your inbox. Check spam if you don't see it. If you're picked for a testing group, we'll email your invitation and how to install Glint.</p>
     <div class="share">
       <p class="share-title">Know someone who rides with you?</p>
       <p class="muted">Share the page. Each person joins for themselves.</p>
@@ -115,7 +117,7 @@ const lineName = (l) => l.name || `${l.id} train`;
     const names = state.lines.map((id) => (id === 'other' ? 'Other' : id));
     $('line-summary').textContent = names.length
       ? `Main line: ${names[0]}.` + (names.length > 1 ? ` Also: ${names.slice(1).join(', ')}.` : '')
-      : 'No lines picked yet.';
+      : 'Pick up to 3. Your first pick is your main line.';
   }
   lineBtns.forEach((b) =>
     b.addEventListener('click', () => {
@@ -183,7 +185,7 @@ const lineName = (l) => l.name || `${l.id} train`;
     const btn = $('submit');
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
-    btn.textContent = 'Joining the waitlist…';
+    btn.textContent = 'Getting you in…';
 
     const payload = {
       email: $('email').value.trim(),
@@ -213,6 +215,7 @@ const lineName = (l) => l.name || `${l.id} train`;
       });
       $('share-link').value = data.shareUrl || location.origin;
       form.hidden = true;
+      document.getElementById('invite').hidden = true;
       const done = $('done');
       done.hidden = false;
       done.focus();
@@ -223,7 +226,7 @@ const lineName = (l) => l.name || `${l.id} train`;
       sending = false;
       btn.disabled = false;
       btn.removeAttribute('aria-busy');
-      btn.textContent = 'Join the beta waitlist';
+      btn.textContent = 'I want in';
     }
   });
 
@@ -236,50 +239,62 @@ const lineName = (l) => l.name || `${l.id} train`;
 </script>
 
 <style>
-  .form-card { padding: 28px; }
-  @media (max-width: 720px) { .form-card { padding: 20px; } }
-  form { display: flex; flex-direction: column; gap: 22px; }
+  .form-box { width: 100%; max-width: 680px; margin: 0 auto; padding: 36px 0 40px; }
+  @media (max-width: 760px) { .form-box { padding: 26px 20px 24px; } }
+  form { display: flex; flex-direction: column; gap: 24px; }
+  .intro { display: flex; flex-direction: column; gap: 6px; }
+  .intro h3, .done-title { font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 700; }
+  .intro p { font-size: 15px; line-height: 1.45; color: var(--t2); }
   form[hidden] { display: none; }
   .err[hidden], .summary[hidden] { display: none; }
   .field { display: flex; flex-direction: column; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
   label, legend { font-size: 16px; font-weight: 600; padding: 0; }
   legend { margin-bottom: 8px; }
-  .opt { font-weight: 500; color: var(--t3); }
-  .hint { font-size: 14px; color: var(--t3); line-height: 1.45; }
-  .hint.live { color: var(--t2); }
+  .opt { font-weight: 400; font-size: 15px; color: var(--t3); }
+  .hint { font-size: 15px; line-height: 1.45; color: var(--t2); }
   .err { font-size: 14px; font-weight: 600; color: var(--err); }
   .summary { border-radius: 12px; border: 2px solid var(--err); background: var(--errbg); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
   input[type='email'], select, .share-input {
-    width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ctl);
+    width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ctl);
     background: var(--inbg); color: var(--t1); font: inherit; font-size: 16px;
   }
   select option { color: #0F172A; }
   input[aria-invalid='true'] { border: 2px solid var(--err); }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lines { gap: 6px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  /* Every train keeps its place when one is picked */
+  .lines { display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-content: space-between; gap: 10px 4px; }
   .chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--ctl);
+    min-height: 48px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--ctl);
     background: transparent; color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  .chip.os { min-width: 120px; }
+  .chip.os { min-height: 60px; font-size: 17px; }
+  .chip:not(.line)[aria-pressed='true']::before { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
   .chip[aria-pressed='true'] { border-color: #6366f1; background: var(--sel); box-shadow: inset 0 0 0 1px #6366f1; }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
-  .chip.line { min-width: 44px; padding: 4px; border: 0; border-radius: 999px; }
+  .chip.line { position: relative; min-width: 44px; min-height: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; }
   .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px #6366f1; }
-  .chip.line.other { border: 1px solid var(--ctl); padding: 4px 14px; border-radius: 12px; }
-  .main-tag { font-size: 11px; font-weight: 700; color: var(--acc); padding-right: 4px; }
-  .check { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--t2); cursor: pointer; }
-  .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: #4F46E5; }
+  .chip.line.other { grid-column: span 2; border: 1px solid var(--ctl); }
+  .main-tag { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
+  .main-tag[hidden] { display: none; }
+  .check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--t2); cursor: pointer; }
+  .check input { flex: none; width: 24px; height: 24px; margin: 0; appearance: none; border-radius: 6px; border: 1px solid var(--ctl); background: var(--inbg) center / 18px no-repeat; cursor: pointer; }
+  .check input:checked { border-color: var(--pri); background-color: var(--pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E"); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .submit { align-self: stretch; }
-  .privacy { font-size: 13px; line-height: 1.55; color: var(--t3); }
+  .privacy { font-size: 14px; line-height: 1.5; margin-top: -10px; color: var(--t3); }
   #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
   #done[hidden] { display: none; }
-  .done-title { font-size: 22px; font-weight: 700; }
   .share { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
   .share-title { font-weight: 600; }
   .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .share-input { flex: 1 1 220px; width: auto; }
-  .copy { min-height: 48px; }
+  .copy { min-height: 52px; }
+  @media (max-width: 600px) {
+    .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .intro h3, .done-title { font-size: 22px; }
+    .opt { font-size: 14px; }
+    #line-summary { min-height: 2.9em; }
+  }
 </style>

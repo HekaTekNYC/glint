@@ -167,7 +167,7 @@ export function answer(lineId, feed, alerts, now) {
     else { why = `Fine for the next ${mins(at[i])}. Then you wait ${mins(at[i + 1] - at[i])}.`; todo = `Catch one in the next ${mins(at[i])}.`; }
     const swap = otherTrain(lineId, c, feed.trips, now);
     if (swap) { todo = `If it goes your way, take the ${swap.id} from the same platform. One is ${mins(swap.at)} away.`; instead = true; }
-  } else if (delayed) { level = 1; why = 'The MTA says there are delays, but trains here look close to normal.'; todo = 'Read the alert above to see if it affects your part of the line.'; }
+  } else if (delayed) { level = 1; why = 'The MTA says delays, but trains here look close to normal.'; todo = 'Read the alert above to see if it affects your part of the line.'; }
   else {
     const every = at.length > 1 ? Math.max(1, Math.round((c.times.at(-1) - c.times[0]) / (at.length - 1))) : null;
     why = every ? `A train about every ${mins(every)}. Go.` : 'Running like normal. Go.';
