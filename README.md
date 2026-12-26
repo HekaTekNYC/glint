@@ -50,3 +50,15 @@ The form needs the Netlify Function. To test it locally, use the Netlify CLI (`n
 ## Umami events
 
 `cta_click` (location), `waitlist_validation_failed`, `waitlist_submitted` (os, line_count, has_times, source, news), `waitlist_submit_failed`, `waitlist_share_copied`.
+
+## "You good?" checker
+
+The top of the home page. Someone picks a line and gets Yeah, Kinda or No.
+
+- `GET /api/good?line=4` (`netlify/functions/good.mjs`) reads live trains and alerts from our own MTA relay (`routing.hekateknyc.com/mta/`), the same one the app uses. No keys needed.
+- Everyone asking about the same line shares one answer for 20 seconds, so visitors don't hit the relay directly.
+- It checks one main station per line, both directions. It compares the longest wait starting in the next 30 minutes with the normal wait for that hour. **Kinda** is 1.5 times normal (and at least 5 minutes more). **No** is 2 times normal (and at least 8 minutes more). An MTA delay alert makes it at least Kinda.
+- If the live data is more than 3 minutes old, it says "Can't tell" instead of guessing.
+- Normal waits are in `netlify/functions/lib/good-data.mjs`, counted from the MTA timetable that ends May 15, 2027. Rebuild it when a new one comes out.
+- Run the tests with `npm test`. To use it locally, run `netlify dev` (plain `npm run dev` doesn't run functions).
+- Umami events: `you_good_checked` (answer only, never the line) and `you_good_shared`.

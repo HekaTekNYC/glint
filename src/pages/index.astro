@@ -1,14 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import YouGood from '../components/YouGood.astro';
 import WaitlistForm from '../components/WaitlistForm.astro';
 import { WITHOUT, WITH_GLINT, POINTS, STEPS, FAQ } from '../data/content.js';
 ---
 <Base>
   <main class="sections">
+    <YouGood />
+
     <section class="hero" aria-labelledby="hero-h">
       <div class="hero-text">
         <span class="eyebrow">Private beta · NYC subway</span>
-        <h1 id="hero-h">Know before you go.</h1>
+        <h2 id="hero-h">Know before you go.</h2>
         <p class="lead muted">Live trains and arrivals, plus what riders are seeing right now: delays, crowding, elevators out. Other riders confirm what they see, and official MTA alerts sit right alongside. So you can pick your route before you reach the platform.</p>
         <div class="cta-row">
           <a href="#join" class="cta" data-umami-event="cta_click" data-umami-event-location="hero">Join the beta waitlist</a>
@@ -110,6 +113,8 @@ import { WITHOUT, WITH_GLINT, POINTS, STEPS, FAQ } from '../data/content.js';
   .acc { color: var(--acc); }
 
   /* Hero */
+  .hero h2 { font-size: 52px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 800; }
+  @media (max-width: 720px) { .hero h2 { font-size: 40px; } }
   .hero { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; }
   .hero-text { flex: 1 1 520px; display: flex; flex-direction: column; gap: 18px; }
   .lead { font-size: 20px; line-height: 1.5; max-width: 540px; }

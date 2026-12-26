@@ -39,7 +39,7 @@ export const WITH_GLINT = [
 export const POINTS = [
   { title: 'Real reports from real riders', body: 'See what riders are reporting, when they reported it and how many others have confirmed it. Confirmations add confidence, not certainty.' },
   { title: 'Live trains and trip planning', body: 'Live train positions, arrivals by direction and trip planning across the subway, with official MTA alerts built in.' },
-  { title: 'A more accessible commute', body: 'Plan step-free trips and see elevator information alongside what riders are reporting.' },
+  { title: 'A more accessible commute', body: 'See which elevators are out before you go, alongside what riders are reporting.' },
   { title: 'Your trust matters', body: "Reports never show who sent them. Essential transit information stays free, and we don't sell personal data." },
 ];
 

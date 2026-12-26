@@ -27,6 +27,10 @@
   --errbg: rgba(248,113,113,0.12);
   --ok: #34D399;
   --sel: rgba(99,102,241,0.22);
+  --good-yeah: #34D399;
+  --good-kinda: #FCD34D;
+  --good-no: #F87171;
+  --good-gap: #F87171;
 }
 
 /* Light theme: follows the system setting unless the visitor picks one with the switcher */
@@ -52,6 +56,10 @@
     --errbg: #FEF3F2;
     --ok: #16A34A;
     --sel: rgba(99,102,241,0.14);
+    --good-yeah: #166534;
+    --good-kinda: #92400E;
+    --good-no: #B42318;
+    --good-gap: #B42318;
   }
 }
 :root[data-theme="light"] {
@@ -75,6 +83,10 @@
     --errbg: #FEF3F2;
     --ok: #16A34A;
     --sel: rgba(99,102,241,0.14);
+    --good-yeah: #166534;
+    --good-kinda: #92400E;
+    --good-no: #B42318;
+    --good-gap: #B42318;
   }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
