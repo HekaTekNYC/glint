@@ -116,6 +116,23 @@ function checkDirection(dir, ids, trips, now) {
 const mins = (n) => `${n} minute${n === 1 ? '' : 's'}`;
 const REAL_TIME = (a) => !/^planned|station notice|extra service/i.test(a.type);
 
+// Lines that leave from the same platform, in the same direction, at the station we check
+const SAME_PLATFORM = { 2: '3', 3: '2', 4: '5', 5: '4', A: 'C', C: 'A', B: 'D', D: 'B', F: 'M', M: 'F', N: 'Q', Q: 'N', R: 'W', W: 'R', J: 'Z', Z: 'J' };
+
+const heading = (lineId, dir, station) =>
+  lineId === 'S' ? `42 St Shuttle ${dir.label.replace(/^To/, 'to')}` : `${dir.label} ${lineId} at ${station}`;
+
+/** A train on the sister line that comes before the long wait is over */
+function otherTrain(lineId, check, trips, now) {
+  const id = SAME_PLATFORM[lineId], line = LINES[id];
+  const dir = line?.stops.flatMap((s) => s.dirs).find((d) => d.stop === check.dir.stop);
+  if (!dir) return null;
+  const until = check.missing ? LOOK_AHEAD_MIN : check.times[check.worst.from + 1];
+  const from = check.missing || check.worst.from < 0 ? 0 : check.times[check.worst.from];
+  const at = checkDirection(dir, line.ids, trips, now).times.find((t) => t > Math.max(from, 1) && t < until - 1);
+  return at === undefined ? null : { id, at: Math.round(at) };
+}
+
 /** The answer the page shows. Returns { ok: false } when the live data can't be trusted. */
 export function answer(lineId, feed, alerts, now) {
   const line = LINES[lineId];
@@ -126,37 +143,47 @@ export function answer(lineId, feed, alerts, now) {
   // null = we couldn't get the alerts. That must never read as "the MTA says nothing".
   const mine = alerts && alerts.filter((a) => a.routes.some((r) => line.ids.includes(r)) && !/station notice/i.test(a.type));
   const live = mine ? mine.filter(REAL_TIME) : [];
-  const shown = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a) }));
-  const base = { ok: true, line: lineId, station: place.name, mta: shown, checkedAt: now };
+  const mta = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a) }));
+  const base = { ok: true, line: lineId, mta, checkedAt: now };
 
-  if (!checks.length) return { ...base, answer: 'off', why: "It isn't scheduled right now.", dirs: [] };
+  if (!checks.length) {
+    return { ...base, answer: 'off', heading: `${lineId === 'S' ? '42 St Shuttle' : `${lineId} train`}`, why: "It isn't scheduled right now.", todo: 'Pick another line.' };
+  }
 
-  const bad = checks.reduce((a, b) => (b.level > a.level ? b : a));
+  // The card is about one direction: the worse one
+  const c = checks.reduce((a, b) => (b.level > a.level ? b : a));
+  const other = checks.find((x) => x !== c);
+  const at = c.times.map(Math.round);
   const suspended = live.some((a) => /^(suspended|no .*service)/i.test(a.type));
   const delayed = live.some((a) => /delay|suspend|slow|reduced/i.test(a.type) || /delay/i.test(a.text));
-  let level = bad.level, why;
-  const way = bad.dir.label;
+  let level = c.level, why, todo, instead = false;
 
-  if (suspended) { level = 2; why = 'The MTA says service is suspended.'; }
-  else if (bad.missing) why = `${way}: no trains listed here for the next hour and a half.`;
-  else if (bad.worst) {
-    const at = bad.times.map(Math.round), i = bad.worst.from;
-    const wait = i < 0 ? at[0] : at[i + 1] - at[i];
-    if (i < 0) why = `${way}: the next train is ${mins(wait)} away.`;
-    else if (i === 0) why = `${way}: miss the next one and you wait ${mins(wait)}.`;
-    else why = `${way}: fine for ${mins(at[i])}. Then it's ${mins(wait)} to the next one.`;
-  } else if (delayed) { level = 1; why = 'The MTA says there are delays, but trains here are close to normal.'; }
-  else why = 'Trains are coming about as often as they should. Go.';
+  if (suspended) { level = 2; why = 'The MTA says service is suspended.'; todo = 'Pick another line.'; instead = true; }
+  else if (c.level) {
+    const i = c.missing ? null : c.worst.from;
+    if (c.missing) { why = 'No trains listed here for the next hour and a half.'; todo = 'Pick another line.'; }
+    else if (i < 0) { why = `The next one is ${mins(at[0])} away.`; todo = 'Give yourself extra time.'; }
+    else if (i === 0) { why = `Miss the next one and you wait ${mins(at[1] - at[0])}.`; todo = `Try to catch the one in ${mins(at[0])}.`; }
+    else { why = `Fine for the next ${mins(at[i])}. Then you wait ${mins(at[i + 1] - at[i])}.`; todo = `Catch one in the next ${mins(at[i])}.`; }
+    const swap = otherTrain(lineId, c, feed.trips, now);
+    if (swap) { todo = `If it goes your way, take the ${swap.id} from the same platform. One is ${mins(swap.at)} away.`; instead = true; }
+  } else if (delayed) { level = 1; why = 'The MTA says there are delays, but trains here look close to normal.'; todo = 'Read the alert above to see if it affects your part of the line.'; }
+  else {
+    const every = at.length > 1 ? Math.max(1, Math.round((c.times.at(-1) - c.times[0]) / (at.length - 1))) : null;
+    why = every ? `A train about every ${mins(every)}. Go.` : 'Running like normal. Go.';
+    todo = 'Take it. This one is working.';
+  }
 
+  const shown = c.worst ? Math.max(5, c.worst.from + 2) : 6;
   return {
     ...base,
     answer: ['yeah', 'kinda', 'no'][level],
-    why,
-    dirs: checks.map((c) => ({
-      label: c.dir.label,
-      times: c.times.slice(0, 6).map(Math.round),
-      gaps: c.gaps.filter((g) => g.from < 5).map((g) => g.from),
-      usual: c.usual === null ? null : Math.round(c.usual),
-    })),
+    heading: heading(lineId, c.dir, place.name),
+    direction: c.dir.label,
+    why, todo, instead,
+    times: at.slice(0, shown),
+    gaps: c.gaps.map((g) => g.from).filter((from) => from + 1 < shown),
+    usual: c.usual === null ? null : Math.round(c.usual),
+    other: other ? { label: other.dir.label, ok: other.level === 0 } : null,
   };
 }
