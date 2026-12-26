@@ -46,41 +46,28 @@ const lineName = (l) => l.name || `${l.id} train`;
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
-  // One row of dots: each dot is a train, the thick bar is a wait that's too long
-  function strip(d) {
+  // One direction in plain words: the next few trains, then whether that's normal
+  function direction(d) {
     const box = el('div', 'dir');
-    const head = el('div', 'dir-head');
-    head.append(el('strong', '', d.label), el('span', 'subtle', d.usual ? `usually every ${d.usual} min` : ''));
-    box.append(head);
-    if (!d.times.length) { box.append(el('p', 'muted', 'No trains listed.')); return box; }
-    const max = Math.max(30, d.times.at(-1)) * 1.08;
-    const pct = (m) => `${(m / max) * 100}%`;
-    const track = el('div', 'track');
-    track.setAttribute('role', 'img');
-    track.setAttribute('aria-label', `Next trains in ${d.times.join(', ')} minutes`);
-    d.gaps.forEach((from) => {
-      const a = from < 0 ? 0 : d.times[from], b = d.times[from + 1];
-      const bar = el('span', 'gap'), tag = el('span', 'gap-label', `${b - a} min`);
-      bar.style.left = tag.style.left = pct(a);
-      bar.style.width = tag.style.width = pct(b - a);
-      track.append(bar, tag);
+    box.append(el('h3', '', d.label));
+    if (!d.times.length) { box.append(el('p', 'long', 'No trains listed right now.')); return box; }
+    const waits = d.gaps.map((from) => ({ next: from + 1, min: d.times[from + 1] - (from < 0 ? 0 : d.times[from]) }));
+    const worst = waits.reduce((a, b) => (!a || b.min > a.min ? b : a), null);
+    const shown = d.times.slice(0, Math.max(3, worst ? worst.next + 1 : 0)); // always include the train after the long wait
+    const row = el('p', 'next-trains');
+    row.append('Next trains: ');
+    shown.forEach((m, i) => {
+      if (i) row.append(', ');
+      row.append(el(i ? 'span' : 'strong', worst?.next === i ? 'late' : '', m === 0 ? 'now' : `${m} min`));
     });
-    // Number the trains on either side of a long wait first, then the rest where there's room
-    const ends = d.gaps.flatMap((g) => (g < 0 ? [d.times[0]] : [d.times[g], d.times[g + 1]]));
-    const placed = [];
-    [...ends, ...d.times].forEach((t) => {
-      if (placed.some((o) => Math.abs(o - t) / max < 0.1)) return;
-      placed.push(t);
-      const n = el('span', 'tick', String(t));
-      n.style.left = pct(t);
-      track.append(n);
-    });
-    d.times.forEach((t) => {
-      const dot = el('span', 'dot');
-      dot.style.left = pct(t);
-      track.append(dot);
-    });
-    box.append(track);
+    box.append(row);
+    const usual = d.usual ? ` Usually every ${d.usual} min.` : '';
+    if (!worst) box.append(el('p', 'muted', `Looks normal.${usual}`));
+    else {
+      const p = el('p', 'muted');
+      p.append(el('strong', 'long', worst.next === 0 ? `Long wait: ${worst.min} min until the next train.` : `Long wait: ${worst.min} min between trains.`), usual);
+      box.append(p);
+    }
     return box;
   }
 
@@ -90,7 +77,7 @@ const lineName = (l) => l.name || `${l.id} train`;
     $('good-where').textContent = `${name} at ${a.station}`;
     $('good-answer').textContent = WORDS[a.answer];
     $('good-why').textContent = a.why;
-    $('good-dirs').replaceChildren(...a.dirs.map(strip));
+    $('good-dirs').replaceChildren(...a.dirs.map(direction));
     const mta = a.mta === null ? [el('p', 'muted', "We couldn't load the MTA's alerts just now.")]
       : a.mta.length ? a.mta.map((m) => el('p', 'muted', (m.planned ? 'Planned work: ' : '') + m.text))
       : [el('p', 'muted', `Nothing. No alert for the ${name}.`)];
@@ -98,7 +85,7 @@ const lineName = (l) => l.name || `${l.id} train`;
     $('good-detail').hidden = false;
     $('good-share').hidden = false;
     const clock = new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    $('good-time').textContent = `Minutes until each train. MTA live times, checked at ${clock} New York time. Trains change fast.`;
+    $('good-time').textContent = `MTA live times, checked at ${clock} New York time. Trains change fast.`;
     $('good-time').hidden = false;
     shareText = `You good? ${name}: ${WORDS[a.answer]} ${a.why}`;
   }
@@ -117,7 +104,6 @@ const lineName = (l) => l.name || `${l.id} train`;
     const { backgroundColor, color } = getComputedStyle(pick);
     $('good-card').style.setProperty('--line-color', backgroundColor);
     $('good-card').style.setProperty('--line-ink', color);
-    $('good-card').dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(pick.dataset.line));
     $('good-badge').textContent = pick.dataset.line;
     $('good-badge').classList.toggle('sir', pick.dataset.line === 'SIR');
   }
@@ -186,9 +172,6 @@ const lineName = (l) => l.name || `${l.id} train`;
   .pick.sir { font-size: 17px; }
   .pick[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg-solid), 0 0 0 6px var(--t1); }
 
-  /* The MTA's dark blue is hard to see on the dark card, so the timeline uses a brighter blue there */
-  .result { --strip-color: var(--line-color); }
-  .result[data-blue='true'] { --strip-color: var(--good-blue); }
   .result { padding: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
   .result[hidden], .detail[hidden], .share[hidden] { display: none; }
   .main { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
@@ -216,14 +199,12 @@ const lineName = (l) => l.name || `${l.id} train`;
   .fine { font-size: 14px; line-height: 1.5; margin-top: -8px; }
 
   /* These are added by the script, so they need :global */
-  .dirs :global(.dir-head) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 16px; line-height: 1.4; }
-  .dirs :global(.dir-head .subtle) { font-size: 14px; }
-  .dirs :global(.track) { position: relative; height: 66px; margin: 0 7px; }
-  .dirs :global(.track)::before { content: ''; position: absolute; left: -7px; right: -7px; top: 30px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--strip-color) 35%, var(--good-card)); }
-  .dirs :global(.dot) { position: absolute; top: 25px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--strip-color); }
-  .dirs :global(.gap) { position: absolute; top: 29px; height: 8px; background: repeating-linear-gradient(90deg, var(--good-gap) 0 6px, transparent 6px 11px) center / 100% 3px no-repeat, var(--good-card); }
-  .dirs :global(.gap-label) { position: absolute; top: 4px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--good-gap); }
-  .dirs :global(.tick) { position: absolute; top: 46px; width: 40px; margin-left: -20px; text-align: center; font-size: 14px; line-height: 20px; color: var(--t2); font-variant-numeric: tabular-nums; }
+  .dirs :global(.dir) { display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 1.5; }
+  .dirs :global(h3) { font-size: 16px; }
+  .dirs :global(.next-trains) { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .dirs :global(.next-trains span), .dirs :global(.next-trains strong) { white-space: nowrap; }
+  .dirs :global(.late) { color: var(--good-no); font-weight: 700; }
+  .dirs :global(.long) { color: var(--good-no); font-weight: 700; }
 
   @media (max-width: 760px) {
     .ask h1 { font-size: 60px; }

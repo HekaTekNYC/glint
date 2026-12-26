@@ -30,9 +30,6 @@
   --good-yeah: #34D399;
   --good-kinda: #FCD34D;
   --good-no: #F87171;
-  --good-gap: #F87171;
-  --good-card: #141C2F;
-  --good-blue: #2F6BFF;
 }
 
 /* Light theme: follows the system setting unless the visitor picks one with the switcher */
@@ -61,9 +58,6 @@
     --good-yeah: #166534;
     --good-kinda: #92400E;
     --good-no: #B42318;
-    --good-gap: #B42318;
-    --good-card: #FFFFFF;
-    --good-blue: #0039A6;
   }
 }
 :root[data-theme="light"] {
@@ -90,9 +84,6 @@
     --good-yeah: #166534;
     --good-kinda: #92400E;
     --good-no: #B42318;
-    --good-gap: #B42318;
-    --good-card: #FFFFFF;
-    --good-blue: #0039A6;
   }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
