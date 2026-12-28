@@ -1,15 +1,23 @@
 ---
-// DRAFT: launch blocker. Replace with the final text before the site goes public.
-import Base from '../layouts/Base.astro';
+import Legal from '../layouts/Legal.astro';
+import Contact from '../components/Contact.astro';
+import { NAME } from '../data/site.mjs';
 ---
-<Base title="Contact support · Glint" noindex={true}>
-  <main class="legal">
-    <h1>Contact support</h1>
-    <p class="muted">This page is being finalized and will be published before the Glint waitlist opens.</p>
-  </main>
-</Base>
+<Legal heading="Contact support" dated={false}>
+  <p>Every message comes straight to the two of us, Kat and Celeste. Reach us through <Contact />.</p>
 
-<style>
-  .legal { display: flex; flex-direction: column; gap: 16px; max-width: 720px; min-height: 40vh; }
-  .legal h1 { font-size: 40px; }
-</style>
+  <h2>I didn't get a confirmation email</h2>
+  <p>Check your spam folder first. If it isn't there, sign up again with the same address. You won't lose your place, and we'll send it if it didn't go out the first time.</p>
+
+  <h2>I want to change my answers</h2>
+  <p>Reply to your confirmation email and tell us what changed.</p>
+
+  <h2>I want to leave the waitlist</h2>
+  <p>Reply to your confirmation email and ask us to delete your sign-up.</p>
+
+  <h2>"You good?" got my train wrong</h2>
+  <p>Tell us the line, the station and about what time it was. That's how it gets better.</p>
+
+  <h2>Something is wrong with the subway itself</h2>
+  <p>{NAME} isn't the MTA, so we can't fix service problems. In an emergency, call 911.</p>
+</Legal>

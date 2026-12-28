@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import YouGood from '../components/YouGood.astro';
 import WaitlistForm from '../components/WaitlistForm.astro';
 import { SCREENS, FAQ } from '../data/content.js';
+import { NAME } from '../data/site.mjs';
 ---
 <Base>
   <main>
@@ -14,18 +15,18 @@ import { SCREENS, FAQ } from '../data/content.js';
         <h2 id="why-h">Wouldn't it be nice to know why?</h2>
         <div class="copy">
           <p>The sign says 2 minutes. It's been saying 2 minutes. Everybody on the platform is looking down the tunnel, and nobody's told you anything.</p>
-          <p>Somebody on that train knows what's going on. Glint is how they tell you.</p>
+          <p>Somebody on that train knows what's going on. {NAME} is how they tell you.</p>
         </div>
         <a href="#join" class="cta" data-umami-event="cta_click" data-umami-event-location="why">I want in</a>
       </section>
     </div>
 
     <div class="leg">
-      <p class="stop">Next stop: Glint</p>
+      <p class="stop">Next stop: {NAME}</p>
       <section class="card app" aria-labelledby="app-h">
         <h2 id="app-h">The subway runs on data. New York runs on people.</h2>
         <p class="lead">This is the real app, and we're building it right now. The first riders get it before anyone else.</p>
-        <div class="shots" id="shots" role="group" aria-label="Three screens from the Glint app" tabindex="0">
+        <div class="shots" id="shots" role="group" aria-label={`Three screens from the ${NAME} app`} tabindex="0">
           {SCREENS.map((s) => (
             <figure>
               <img class="dk" src={`/app/${s.img}-dark.webp`} width="640" height="1391" alt={s.alt} loading="lazy" />
@@ -65,7 +66,7 @@ import { SCREENS, FAQ } from '../data/content.js';
           <div class="copy">
             <h2 id="join-h">The First 100.</h2>
             <p class="big">Be part of the beginning.</p>
-            <p>We're looking for 100 New Yorkers to experience Glint before its public launch and help shape what it becomes. Your commute. Your experiences. Your voice.</p>
+            <p>We're looking for 100 New Yorkers to experience {NAME} before its public launch and help shape what it becomes. Your commute. Your experiences. Your voice.</p>
             <div class="six"><span class="bullet" style="background:#00933C" aria-hidden="true">6</span><p><strong>Ride the 6 regularly?</strong> We'd especially love to hear from you. That's where we're starting.</p></div>
           </div>
         </div>

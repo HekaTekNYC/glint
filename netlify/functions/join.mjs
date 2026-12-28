@@ -104,6 +104,13 @@ async function sendConfirmation(row, d, shareUrl) {
   return true;
 }
 
+// Stops a script from filling the list or mailing strangers. Netlify answers 429 over the limit.
+// Netlify only applies the limit when the path is set here, so /api/join has no redirect in netlify.toml.
+export const config = {
+  path: '/api/join',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
+
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   if (!env('SUPABASE_URL') || !env('SUPABASE_SERVICE_ROLE_KEY')) {
@@ -128,13 +135,14 @@ export default async (req) => {
 
   try {
     let row = await findByEmail(d.email);
-    const existed = !!row;
     if (!row) row = await insert(d);
     const shareUrl = `${site}/?ref=${row.ref_code}`;
-    if (!existed && !row.existed && !row.confirmation_sent_at) {
-      try { await sendConfirmation(row, d, shareUrl); } catch (e) { console.error('email error', e.message); }
+    // Sent once per person. Someone whose first email failed gets it when they sign up again.
+    let emailFailed = false;
+    if (!row.existed && !row.confirmation_sent_at) {
+      try { emailFailed = !(await sendConfirmation(row, d, shareUrl)); } catch (e) { emailFailed = true; console.error('email error', e.message); }
     }
-    return json(200, { ok: true, shareUrl });
+    return json(200, { ok: true, shareUrl, emailFailed });
   } catch (e) {
     console.error('join error', e.message);
     return json(500, { error: 'server' });

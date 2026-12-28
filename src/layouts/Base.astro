@@ -3,9 +3,10 @@ import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import { NAME } from '../data/site.mjs';
 
 const {
-  title = 'Glint · Know before you go',
+  title = `${NAME} · Know before you go`,
   description = 'An independent NYC subway app with live trains, trip planning and reports from riders. Join the beta waitlist.',
   noindex = false,
 } = Astro.props;
@@ -13,6 +14,8 @@ const {
 const umamiSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// The picture people see when the link is shared. It carries no app name, so a rename doesn't touch it.
+const shareImage = new URL('/share.png', Astro.site).href;
 ---
 <!doctype html>
 <html lang="en">
@@ -34,6 +37,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={NAME} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="You good? Check your subway line before you go." />
+    <meta name="twitter:card" content="summary_large_image" />
     {umamiSrc && umamiId && (
       <script is:inline defer src={umamiSrc} data-website-id={umamiId} data-do-not-track="true"></script>
     )}
@@ -41,9 +51,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   <body>
     <div class="wrap">
       <header class="site-header">
-        <a href="/" class="brand" aria-label="Glint home">
-          <span class="tile" aria-hidden="true">G</span>
-          <span class="name">Glint</span>
+        <a href="/" class="brand" aria-label={`${NAME} home`}>
+          <span class="tile" aria-hidden="true">{NAME[0]}</span>
+          <span class="name">{NAME}</span>
           <span class="tag subtle">The NYC subway, with riders</span>
         </a>
         <div class="header-actions">

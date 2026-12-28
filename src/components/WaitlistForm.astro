@@ -1,5 +1,6 @@
 ---
 import { LINES, LINE_ORDER, lineName, TIMES, SOURCES } from '../data/content.js';
+import { NAME } from '../data/site.mjs';
 const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 ---
 <div class="form-box">
@@ -59,7 +60,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
     <label class="check">
       <input type="checkbox" id="news" name="news" />
-      <span>Send me occasional Glint news <span class="opt">(optional)</span></span>
+      <span>Send me occasional {NAME} news <span class="opt">(optional)</span></span>
     </label>
 
     <!-- Bots fill this in; people never see it -->
@@ -70,6 +71,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     <div class="summary" id="server-err" role="alert" hidden>
       <strong>We couldn't save that just now.</strong><br />Nothing was lost. Please try again in a moment.
     </div>
+    <div class="summary" id="busy-err" role="alert" hidden>
+      <strong>That's a lot of tries in a row.</strong><br />Your answers are still here. Wait a minute, then try again.
+    </div>
 
     <button type="submit" class="cta submit" id="submit">I want in</button>
     <p class="privacy">Free to join. Invitations roll out in small groups, and signing up doesn't guarantee a spot. We use your answers to run the list and form testing groups. We don't sell personal data. <a class="link" href="/privacy">Privacy policy</a></p>
@@ -77,7 +81,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
   <div id="done" role="status" tabindex="-1" hidden>
     <p class="done-title">You're on the list.</p>
-    <p class="muted">We've sent a confirmation to your inbox. Check spam if you don't see it. If you're picked for a testing group, we'll email your invitation and how to install Glint.</p>
+    <p class="muted" id="mail-ok">If this is your first time signing up, a confirmation email is on its way. Check spam if you don't see it.</p>
+    <p class="muted" id="mail-failed" hidden>Your spot is saved, but our confirmation email didn't go out. You don't need to sign up again.</p>
+    <p class="muted">If you're picked for a testing group, we'll email your invitation and how to install {NAME}.</p>
     <div class="share">
       <p class="share-title">Know someone who rides with you?</p>
       <p class="muted">Share the page. Each person joins for themselves.</p>
@@ -176,6 +182,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     e.preventDefault();
     if (sending) return;
     $('server-err').hidden = true;
+    $('busy-err').hidden = true;
     attempted = true;
     if (!showErrors()) {
       window.umami?.track('waitlist_validation_failed');
@@ -209,6 +216,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      $('mail-ok').hidden = data.emailFailed === true;
+      $('mail-failed').hidden = data.emailFailed !== true;
       window.umami?.track('waitlist_submitted', {
         os: state.os, line_count: state.lines.length, has_times: state.times.size > 0,
         source: payload.source || 'none', news: payload.news,
@@ -219,8 +228,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       const done = $('done');
       done.hidden = false;
       done.focus();
-    } catch {
-      $('server-err').hidden = false;
+    } catch (err) {
+      $(err.message === '429' ? 'busy-err' : 'server-err').hidden = false;
       window.umami?.track('waitlist_submit_failed');
     } finally {
       sending = false;

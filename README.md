@@ -1,6 +1,6 @@
 # Glint website
 
-The public site for Glint, the NYC subway app by HekaTek LLC. Right now it's the beta waitlist page. Privacy, terms and support pages are stubs that must be filled in before launch.
+The public site for Glint, the NYC subway app by HekaTek LLC. Right now it's the beta waitlist page. The privacy, terms and support pages are written and wait for both founders' approval.
 
 - **Astro** static site, hosted on **Netlify**
 - Sign-ups go through a Netlify Function (`netlify/functions/join.mjs`) into a `waitlist` table in the existing MT **Supabase** project
@@ -32,9 +32,12 @@ The form needs the Netlify Function. To test it locally, use the Netlify CLI (`n
 
 ## Before the site goes public
 
-- Final privacy policy, terms and support pages (`src/pages/privacy.astro`, `terms.astro`, `support.astro`)
+Run `npm run launch-check`. It lists what's missing and never prints a setting's value.
+
+- Both founders read the privacy, terms and support pages, then set `LEGAL_APPROVED` to true in `src/data/site.mjs`. Until then search engines are told to skip them.
+- App name and support email final (`src/data/site.mjs`, the only place either one lives)
 - Domain chosen and `SITE_URL` set
-- Business mailing address for the email footer
+- Business mailing address, before any news email goes out
 - MTA answer on using the route bullets
 - Trademark check on the Glint name
 
@@ -43,7 +46,9 @@ The form needs the Netlify Function. To test it locally, use the Netlify CLI (`n
 - Required: email, phone (iPhone or Android), 1 to 3 lines (first one is the main line). Optional: when you ride, how you heard about us, news opt-in (unchecked by default).
 - Errors show at the top and under each field, and nothing typed is lost.
 - The button locks while sending, so a double click can't send twice.
-- The same email signing up again gets the same success screen and no second email.
+- The same email signing up again gets the same success screen and no second email, unless the first one never went out.
+- If the confirmation email fails, the success screen says so. The sign-up is still saved.
+- One connection can send the form 10 times a minute. Netlify answers 429 after that, and the form asks the person to wait.
 - A hidden field catches simple bots.
 - After joining, people get a share link with their own `?ref=` code. Who referred whom is saved in `referred_by`.
 

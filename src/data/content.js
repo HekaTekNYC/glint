@@ -1,5 +1,7 @@
 // Page copy. Matches the "New landing page" frames in the canvas "Glint elevator check page".
 
+import { NAME } from './site.mjs';
+
 export const LINES = [
   { id: '1', color: '#EE352E' }, { id: '2', color: '#EE352E' }, { id: '3', color: '#EE352E' },
   { id: '4', color: '#00933C' }, { id: '5', color: '#00933C' }, { id: '6', color: '#00933C' },
@@ -30,16 +32,16 @@ export const SOURCES = [
 
 export const SCREENS = [
   { img: 'report', title: "Say what's happening.", body: "Your train's crawling? Tell everyone behind you. Other riders can confirm it.",
-    alt: 'Glint app: the report screen, asking what kind of delay it is' },
+    alt: `${NAME} app: the report screen, asking what kind of delay it is` },
   { img: 'alert', title: "See the MTA's alert too.", body: "It's right there with your train, so you don't have to go hunting for it.",
-    alt: 'Glint app: an MTA delay alert shown above train times' },
+    alt: `${NAME} app: an MTA delay alert shown above train times` },
   { img: 'trip', title: 'Then get there.', body: 'Pick a route and follow it stop by stop.',
-    alt: 'Glint app: a planned trip with its line, stops and arrival time' },
+    alt: `${NAME} app: a planned trip with its line, stops and arrival time` },
 ];
 
 export const FAQ = [
-  { q: 'Do I need the app to check my train?', a: 'No. "You good?" works right here, free. The Glint app is separate, and it\'s still being tested.' },
+  { q: 'Do I need the app to check my train?', a: `No. "You good?" works right here, free. The ${NAME} app is separate, and it's still being tested.` },
   { q: 'When can I get the app?', a: "We're inviting testers in small groups first. If you're picked, we'll email you how to install it." },
-  { q: 'Is this part of the MTA?', a: "No. Glint is independent. It shows official MTA information next to what riders report." },
+  { q: 'Is this part of the MTA?', a: `No. ${NAME} is independent. It shows official MTA information next to what riders report.` },
   { q: 'What do you do with my email?', a: 'We use it to run the list and send beta emails. Your other answers help us form testing groups. We only send news if you ask for it, and we never sell personal data.' },
 ];

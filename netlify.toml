@@ -6,11 +6,7 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# The form posts to /api/join
-[[redirects]]
-  from = "/api/join"
-  to = "/.netlify/functions/join"
-  status = 200
+# /api/join sets its own path and sign-up limit in netlify/functions/join.mjs
 
 # The "You good?" checker reads /api/good?line=4
 [[redirects]]
