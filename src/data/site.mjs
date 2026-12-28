@@ -4,8 +4,8 @@
 /** The app's public name. Not final: change it here and nowhere else. */
 export const NAME = 'Glint';
 
-/** The inbox people write to. Empty until Kat and Celeste agree on one; the launch check fails while it's empty. */
-export const SUPPORT_EMAIL = '';
+/** The inbox people write to. Kat and Celeste both read it. */
+export const SUPPORT_EMAIL = 'team@hekateknyc.com';
 
 /** Set to true only once Kat and Celeste have both read the privacy, terms and support pages. */
 export const LEGAL_APPROVED = false;
