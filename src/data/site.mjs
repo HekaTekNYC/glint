@@ -4,8 +4,8 @@
 /** The app's public name. Not final: change it here and nowhere else. */
 export const NAME = 'Glint';
 
-/** The inbox people write to. Kat and Celeste both read it. */
-export const SUPPORT_EMAIL = 'team@hekateknyc.com';
+/** The inbox people write to. An alias that forwards to Kat and Celeste. team@ stays private for the store accounts. */
+export const SUPPORT_EMAIL = 'support@hekateknyc.com';
 
 /** Set to true only once Kat and Celeste have both read the privacy, terms and support pages. */
 export const LEGAL_APPROVED = false;
