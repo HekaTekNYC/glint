@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import IconPicker from '../components/IconPicker.astro';
 import { NAME } from '../data/site.mjs';
 
 const {
@@ -11,6 +12,8 @@ const {
   noindex = false,
 } = Astro.props;
 
+// The icon picker is for us only: localhost and Netlify previews, never the public site
+const review = import.meta.env.DEV || ['deploy-preview', 'branch-deploy'].includes(process.env.CONTEXT);
 const umamiSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -65,6 +68,7 @@ const shareImage = new URL('/share.png', Astro.site).href;
       <slot />
       <Footer />
     </div>
+    {review && <IconPicker />}
   </body>
 </html>
 

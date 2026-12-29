@@ -297,5 +297,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     .end { font-size: 12px; }
     .share { font-size: 13px; }
   }
+  @media (min-width: 520px) and (max-width: 720px) { .picker { grid-template-columns: repeat(10, 36px); } }
+  @media (max-width: 350px) { .top span { display: none; } }
   @media (max-width: 350px) { h1 { font-size: 42px; } .picker { column-gap: 0; grid-template-columns: repeat(6, 36px); } }
 </style>

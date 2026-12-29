@@ -17,6 +17,7 @@ const localChecker = {
 
 // Static site. The waitlist form and the "You good?" checker use Netlify Functions (netlify/functions).
 export default defineConfig({
+  devToolbar: { enabled: false },
   site: process.env.SITE_URL || 'https://example.invalid',
   output: 'static',
   build: { inlineStylesheets: 'auto' },

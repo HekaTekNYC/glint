@@ -325,5 +325,6 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     .chip.line .bullet { height: 32px; min-width: 32px; }
     .chip.line::after { inset: -5px -6px; }
   }
+  @media (min-width: 520px) and (max-width: 600px) { .lines { grid-template-columns: repeat(10, 32px); } }
   @media (max-width: 350px) { .lines { grid-template-columns: repeat(6, 32px); } }
 </style>
