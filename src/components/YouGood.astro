@@ -214,8 +214,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .pick-label { font-size: 15px; line-height: 1.6; color: var(--t3); }
   .picker { display: grid; grid-template-columns: repeat(12, 36px); gap: 8px; margin-top: 5px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
   .pick {
-    position: relative; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer;
-    font-family: Helvetica, Arial, sans-serif; font-weight: 700; font-size: 19px; line-height: 1;
+    position: relative; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--tile-r); background-image: var(--tile-face) !important; color: #fff; cursor: pointer;
+    font-family: var(--tile-font); font-weight: 700; font-size: 19px; line-height: 1;
     box-shadow: var(--bevel);
   }
   .pick::after { content: ''; position: absolute; inset: -4px; } /* 44px to tap */

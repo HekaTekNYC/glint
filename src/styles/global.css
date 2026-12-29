@@ -132,14 +132,20 @@ a { color: var(--acc); }
 
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 
-/* Soft bevel on the line circles, like the Soft bevel icon: light from the top left, shade at the bottom right.
-   It stays on the rim, so the middle keeps the exact line color behind the letter. */
-:root { --bevel: inset 0 0 0 1px rgb(0 0 0 / .24), inset 2px 2px 1px rgb(255 255 255 / .5), inset -2px -2px 1.5px rgb(0 0 0 / .32); --bevel-sm: inset 0 0 0 .5px rgb(0 0 0 / .24), inset 1.25px 1.25px .75px rgb(255 255 255 / .5), inset -1.25px -1.25px 1px rgb(0 0 0 / .32); }
+/* Line tiles: the shape and soft bevel of the Soft bevel Glint icon (corners 21%, dark edge, light rim top left, shade bottom right).
+   White letters never get a lighter color behind them; only the lower right corner is shaded. */
+:root {
+  --tile-r: 21%;
+  --tile-font: 'Liberation Sans', Arial, Helvetica, sans-serif;
+  --bevel: inset 0 0 0 1px rgb(0 0 0 / .3), inset 2px 2px .5px rgb(255 255 255 / .42), inset -2px -2px 1px rgb(0 0 0 / .34);
+  --bevel-sm: inset 0 0 0 .5px rgb(0 0 0 / .3), inset 1.25px 1.25px .5px rgb(255 255 255 / .42), inset -1.25px -1.25px .75px rgb(0 0 0 / .34);
+  --tile-face: linear-gradient(135deg, transparent 45%, rgb(0 0 0 / .16));
+}
 .bullet {
   box-shadow: var(--bevel);
   display: inline-flex; align-items: center; justify-content: center;
-  height: 30px; min-width: 30px; border-radius: 999px;
-  font-family: Helvetica, Arial, sans-serif; font-weight: 700; font-size: 17px; line-height: 1;
+  height: 30px; min-width: 30px; border-radius: var(--tile-r); background-image: var(--tile-face) !important;
+  font-family: var(--tile-font); font-weight: 700; font-size: 17px; line-height: 1;
   color: #fff;
 }
 .bullet.dark { color: #000; }
