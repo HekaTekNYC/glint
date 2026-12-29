@@ -1,6 +1,6 @@
 """Draws public/lines/*.svg: the Soft bevel Glint icon, one per subway line.
 Only the letter and the color change. Letters are outlines from Liberation Sans Bold, so no font ships.
-Colors are the MTA's own codes from "MTA Colors": https://data.ny.gov/d/3uhz-sej2
+Colors come from src/data/content.js.
 Run: python3 scripts/make-line-tiles.py path/to/LiberationSans-Bold.ttf   (needs: pip install fonttools)
 """
 import json, re, sys
