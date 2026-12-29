@@ -2,7 +2,7 @@
 
 import { NAME } from './site.mjs';
 
-// The line colors the app uses, except SIR (after a change, run scripts/make-line-tiles.py).
+// The line colors the app uses (after a change, run scripts/make-line-tiles.py).
 // The MTA also publishes a newer list with different codes: https://data.ny.gov/d/3uhz-sej2
 export const LINES = [
   { id: '1', color: '#EE352E' }, { id: '2', color: '#EE352E' }, { id: '3', color: '#EE352E' },
@@ -14,7 +14,7 @@ export const LINES = [
   { id: 'M', color: '#FF6319' }, { id: 'N', color: '#FCCC0A' }, { id: 'Q', color: '#FCCC0A' },
   { id: 'R', color: '#FCCC0A' }, { id: 'S', color: '#808183', name: 'S shuttle' },
   { id: 'W', color: '#FCCC0A' }, { id: 'Z', color: '#996633' },
-  { id: 'SIR', color: '#0039A6', name: 'Staten Island Railway' },
+  { id: 'SIR', color: '#0078C6', name: 'Staten Island Railway' },
 ];
 
 // Order used everywhere on the page: by trunk line, not alphabetical
