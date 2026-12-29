@@ -20,7 +20,7 @@ test('every line has 24 hours of normal service for each day type', () => {
 test('No: the real 4 train gap from Dec 26', () => {
   const a = ask('4', good4([3.2, 22.7, 26.3, 27.8]));
   assert.equal(a.answer, 'no');
-  assert.equal(a.why, 'Miss the next one and you wait 20 minutes.');
+  assert.equal(a.why, '20-minute gap after the next train.');
 });
 test('Kinda: the real D train gap from Dec 26, with no MTA alert', () => {
   const a = ask('D', [...at(NOW, 'D', 'D17S', [3.9, 15.6, 24.4, 42.8, 61.8]), ...at(NOW, 'D', 'D17N', [4, 16, 28, 40])]);
@@ -61,6 +61,15 @@ test('planned work and other lines do not change the answer', () => {
     { routes: ['A'], type: 'Delays', text: '[A] delays' }, { routes: ['4'], type: 'Delays', text: 'over', end: NOW - 60 }]);
   assert.equal(a.answer, 'yeah');
   assert.deepEqual(a.mta, [{ text: 'Woodlawn-bound 4 skips Burnside Av', planned: true }]);
+});
+test('an alert is marked as the other direction only when it names that one alone', () => {
+  const seven = [...at(NOW, '7', '723S', [7, 18, 23]), ...at(NOW, '7', '723N', [3, 8, 13, 18, 23, 28, 33])];
+  const away = (text) => ask('7', seven, [{ routes: ['7'], type: 'Planned - Part Suspended', text }]).mtaAway;
+  assert.equal(ask('7', seven).direction, 'Hudson Yards-bound');
+  assert.equal(away('Flushing-bound [7] skips 74 St'), true);
+  assert.equal(away('[7] trains skip 74 St'), false);
+  assert.equal(away('Flushing-bound and Hudson Yards-bound [7] trains skip 74 St'), false);
+  assert.equal(ask('7', seven).mtaAway, false);
 });
 test('suspended is a No', () => assert.equal(ask('4', good4([4, 12, 20, 28, 36]), [{ routes: ['4'], type: 'Suspended', text: 'No [4] service' }]).answer, 'no'));
 test('missing alerts are not reported as "nothing"', () => assert.equal(ask('4', good4([4, 12, 20, 28, 36]), null).mta, null));

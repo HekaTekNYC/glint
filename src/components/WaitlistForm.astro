@@ -7,18 +7,18 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   <form id="waitlist" novalidate>
     <div class="intro">
       <h3>Tell us a little about your commute.</h3>
-      <p>We ask so we can bring riders with similar commutes together.</p>
+      <p>We use this to build useful testing groups.</p>
     </div>
     <div class="summary" id="err-summary" role="alert" tabindex="-1" hidden></div>
 
     <div class="field">
-      <label for="email">Email address <span class="opt">(required)</span></label>
+      <label for="email">Email address <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></label>
       <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-err" required />
       <p class="err" id="email-err" hidden>Enter an email address, like name@example.com</p>
     </div>
 
     <fieldset class="field">
-      <legend>What phone do you use? <span class="opt">(required)</span></legend>
+      <legend>Phone <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
       <div class="two" id="os-group">
         <button type="button" class="chip os" data-os="ios" aria-pressed="false">iPhone</button>
         <button type="button" class="chip os" data-os="android" aria-pressed="false">Android</button>
@@ -27,12 +27,12 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     </fieldset>
 
     <fieldset class="field">
-      <legend>Which lines do you ride most? <span class="opt">(required)</span></legend>
-      <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3. Your first pick is your main line.</p>
+      <legend>Lines you ride most <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
+      <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3. First pick is your main line.</p>
       <div class="lines" id="line-group">
         {lines.map((l) => (
           <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
-            <span class:list={['bullet', { dark: l.dark, sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
+            <span class:list={['bullet', { dark: 'GLNQRW'.includes(l.id), sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
             <span class="main-tag" aria-hidden="true" hidden>MAIN</span>
           </button>
         ))}
@@ -41,26 +41,31 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <p class="err" id="line-err" hidden>Pick at least one line, or Other</p>
     </fieldset>
 
-    <fieldset class="field">
-      <legend>When do you usually ride? <span class="opt">(optional)</span></legend>
-      <div class="times" id="time-group">
-        {TIMES.map(([id, label]) => (
-          <button type="button" class="chip time" data-time={id} aria-pressed="false">{label}</button>
-        ))}
+    <details class="extra">
+      <summary><span>Optional commute details</span><span class="plus" aria-hidden="true">+</span></summary>
+      <div class="extra-in">
+        <fieldset class="field">
+          <legend>When do you usually ride?</legend>
+          <div class="times" id="time-group">
+            {TIMES.map(([id, label]) => (
+              <button type="button" class="chip time" data-time={id} aria-pressed="false">{label}</button>
+            ))}
+          </div>
+        </fieldset>
+    
+        <div class="field">
+          <label for="source">How did you hear about us?</label>
+          <select id="source" name="source">
+            <option value="">Choose one</option>
+            {SOURCES.map(([v, l]) => <option value={v}>{l}</option>)}
+          </select>
+        </div>
       </div>
-    </fieldset>
-
-    <div class="field">
-      <label for="source">How did you hear about us? <span class="opt">(optional)</span></label>
-      <select id="source" name="source">
-        <option value="">Choose one</option>
-        {SOURCES.map(([v, l]) => <option value={v}>{l}</option>)}
-      </select>
-    </div>
+    </details>
 
     <label class="check">
       <input type="checkbox" id="news" name="news" />
-      <span>Send me occasional {NAME} news <span class="opt">(optional)</span></span>
+      <span>Send me occasional {NAME} news (optional)</span>
     </label>
 
     <!-- Bots fill this in; people never see it -->
@@ -75,8 +80,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <strong>That's a lot of tries in a row.</strong><br />Your answers are still here. Wait a minute, then try again.
     </div>
 
-    <button type="submit" class="cta submit" id="submit">I want in</button>
-    <p class="privacy">Free to join. Invitations roll out in small groups, and signing up doesn't guarantee a spot. We use your answers to run the list and form testing groups. We don't sell personal data. <a class="link" href="/privacy">Privacy policy</a></p>
+    <button type="submit" class="cta submit" id="submit">Join the beta waitlist</button>
+    <p class="privacy">Free to join. Invitations roll out in small groups. Signing up does not guarantee a spot. <a href="/privacy">Privacy policy</a>.</p>
   </form>
 
   <div id="done" role="status" tabindex="-1" hidden>
@@ -123,7 +128,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     const names = state.lines.map((id) => (id === 'other' ? 'Other' : id));
     $('line-summary').textContent = names.length
       ? `Main line: ${names[0]}.` + (names.length > 1 ? ` Also: ${names.slice(1).join(', ')}.` : '')
-      : 'Pick up to 3. Your first pick is your main line.';
+      : 'Pick up to 3. First pick is your main line.';
   }
   lineBtns.forEach((b) =>
     b.addEventListener('click', () => {
@@ -192,7 +197,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     const btn = $('submit');
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
-    btn.textContent = 'Getting you in…';
+    btn.textContent = 'Joining the waitlist…';
 
     const payload = {
       email: $('email').value.trim(),
@@ -224,7 +229,6 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       });
       $('share-link').value = data.shareUrl || location.origin;
       form.hidden = true;
-      document.getElementById('invite').hidden = true;
       const done = $('done');
       done.hidden = false;
       done.focus();
@@ -235,7 +239,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       sending = false;
       btn.disabled = false;
       btn.removeAttribute('aria-busy');
-      btn.textContent = 'I want in';
+      btn.textContent = 'Join the beta waitlist';
     }
   });
 
@@ -248,62 +252,75 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 </script>
 
 <style>
-  .form-box { width: 100%; max-width: 680px; margin: 0 auto; padding: 36px 0 40px; }
-  @media (max-width: 760px) { .form-box { padding: 26px 20px 24px; } }
-  form { display: flex; flex-direction: column; gap: 24px; }
-  .intro { display: flex; flex-direction: column; gap: 6px; }
-  .intro h3, .done-title { font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 700; }
-  .intro p { font-size: 15px; line-height: 1.45; color: var(--t2); }
+  .form-box { min-width: 0; padding: 8px 0 6px; }
+  @media (max-width: 720px) { .form-box { margin: 0 -8px; padding: 20px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--s1); box-shadow: var(--shadow); } }
+  form { display: flex; flex-direction: column; gap: 13px; }
+  .intro { display: flex; flex-direction: column; gap: 2px; }
+  .intro h3, .done-title { font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; font-weight: 700; }
+  .intro p { font-size: 14px; line-height: 1.45; color: var(--t2); }
   form[hidden] { display: none; }
   .err[hidden], .summary[hidden] { display: none; }
-  .field { display: flex; flex-direction: column; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
-  label, legend { font-size: 16px; font-weight: 600; padding: 0; }
-  legend { margin-bottom: 8px; }
-  .opt { font-weight: 400; font-size: 15px; color: var(--t3); }
-  .hint { font-size: 15px; line-height: 1.45; color: var(--t2); }
+  .field { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  label, legend { font-size: 15px; font-weight: 600; padding: 0; }
+  legend { margin-bottom: 6px; }
+  .hint { margin-top: -6px; font-size: 13px; line-height: 1.5; color: var(--t3); }
   .err { font-size: 14px; font-weight: 600; color: var(--err); }
   .summary { border-radius: 12px; border: 2px solid var(--err); background: var(--errbg); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
   input[type='email'], select, .share-input {
-    width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ctl);
+    width: 100%; min-height: 46px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--ctl);
     background: var(--inbg); color: var(--t1); font: inherit; font-size: 16px;
   }
+  input::placeholder { color: var(--t3); opacity: 1; }
   select option { color: #0F172A; }
   input[aria-invalid='true'] { border: 2px solid var(--err); }
-  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   /* Every train keeps its place when one is picked */
-  .lines { display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-content: space-between; gap: 10px 4px; }
+  .lines { display: grid; grid-template-columns: repeat(12, 30px) 64px; gap: 10px 13px; padding-bottom: 6px; }
   .chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 48px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--ctl);
-    background: transparent; color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    min-height: 44px; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--ctl);
+    background: var(--inbg); color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  .chip.os { min-height: 60px; font-size: 17px; }
+  .chip.os { font-size: 16px; background: var(--os); }
   .chip:not(.line)[aria-pressed='true']::before { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
-  .chip[aria-pressed='true'] { border-color: #6366f1; background: var(--sel); box-shadow: inset 0 0 0 1px #6366f1; }
+  .chip[aria-pressed='true'] { border-color: var(--acc); background: var(--sel); box-shadow: inset 0 0 0 1px var(--acc); }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
-  .chip.line { position: relative; min-width: 44px; min-height: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; }
-  .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px #6366f1; }
-  .chip.line.other { grid-column: span 2; border: 1px solid var(--ctl); }
-  .main-tag { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
+  .chip.line { position: relative; width: 30px; min-height: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; }
+  .chip.line::after { content: ''; position: absolute; inset: -5px -7px; } /* a bigger area to tap */
+  .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px var(--s1), 0 0 0 4px var(--acc); }
+  .chip.line:nth-child(13) { grid-column: 1; } /* 12 lines a row, then Other at the end of the second */
+  .chip.line.other { width: 64px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--os); font-size: 13px; }
+  .main-tag { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
   .main-tag[hidden] { display: none; }
-  .check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--t2); cursor: pointer; }
-  .check input { flex: none; width: 24px; height: 24px; margin: 0; appearance: none; border-radius: 6px; border: 1px solid var(--ctl); background: var(--inbg) center / 18px no-repeat; cursor: pointer; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--t2); cursor: pointer; }
+  .check input { flex: none; width: 18px; height: 18px; margin: 0; appearance: none; border-radius: 4px; border: 1px solid var(--ctl); background: var(--inbg) center / 14px no-repeat; cursor: pointer; }
   .check input:checked { border-color: var(--pri); background-color: var(--pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E"); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .submit { align-self: stretch; }
-  .privacy { font-size: 14px; line-height: 1.5; margin-top: -10px; color: var(--t3); }
+  .submit { align-self: stretch; min-height: 48px; margin-top: -4px; }
+  .privacy { font-size: 12.5px; line-height: 1.5; margin-top: -4px; color: var(--t3); }
+  .privacy a { color: inherit; text-underline-offset: 2px; }
+  .extra summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: -14px 0 -18px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--acc); }
+  .extra summary::-webkit-details-marker { display: none; }
+  .plus { font-size: 20px; line-height: 1; transition: transform .15s; }
+  .extra[open] .plus { transform: rotate(45deg); }
+  .extra-in { display: flex; flex-direction: column; gap: 14px; padding: 14px 0 4px; }
   #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
   #done[hidden] { display: none; }
   .share { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
   .share-title { font-weight: 600; }
   .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .share-input { flex: 1 1 220px; width: auto; }
-  .copy { min-height: 52px; }
+  .copy { min-height: 46px; }
   @media (max-width: 600px) {
     .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .intro h3, .done-title { font-size: 22px; }
-    .opt { font-size: 14px; }
-    #line-summary { min-height: 2.9em; }
+    .intro h3, .done-title { font-size: 18px; }
+    .lines { grid-template-columns: repeat(7, 32px); justify-content: space-between; }
+    .chip.line:nth-child(13) { grid-column: auto; }
+    .chip.line.other { grid-column: span 2; }
+    .chip.line { width: 32px; height: 32px; }
+    .chip.line .bullet { height: 32px; min-width: 32px; }
+    .chip.line::after { inset: -5px -6px; }
   }
+  @media (max-width: 350px) { .lines { grid-template-columns: repeat(6, 32px); } }
 </style>

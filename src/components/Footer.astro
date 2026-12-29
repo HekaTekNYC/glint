@@ -2,15 +2,17 @@
 import { NAME } from '../data/site.mjs';
 ---
 <footer class="foot">
-  <p>{NAME} is an independent app made by HekaTek LLC. It is not affiliated with or endorsed by the MTA, and it is not an emergency service. In an emergency, call 911.</p>
+  <p>{NAME} is an independent app made by HekaTek LLC, not affiliated with or endorsed by the MTA. In an emergency, call 911.</p>
   <nav aria-label="Legal and support">
-    <a class="link" href="/privacy">Privacy policy</a>
-    <a class="link" href="/terms">Terms</a>
-    <a class="link" href="/support">Contact support</a>
+    <a href="/privacy">Privacy policy</a><span aria-hidden="true">·</span>
+    <a href="/terms">Terms</a><span aria-hidden="true">·</span>
+    <a href="/support">Contact support</a>
   </nav>
 </footer>
 
 <style>
-  .foot { display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--t3); border-top: 1px solid var(--line); padding-top: 20px; line-height: 1.55; }
-  nav { display: flex; gap: 18px; flex-wrap: wrap; }
+  .foot { font-size: 13px; line-height: 1.5; color: var(--t3); }
+  nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
+  a { display: flex; align-items: center; min-height: 32px; text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 2px; }
 </style>

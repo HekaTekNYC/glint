@@ -1,4 +1,4 @@
-// Page copy. Matches the "New landing page" frames in the canvas "Glint elevator check page".
+// Page copy. Matches the V2 waitlist frames (GLINT_Waitlist_Desktop and _Mobile).
 
 import { NAME } from './site.mjs';
 
@@ -31,11 +31,11 @@ export const SOURCES = [
 ];
 
 export const SCREENS = [
-  { img: 'report', title: "Say what's happening.", body: "Your train's crawling? Tell everyone behind you. Other riders can confirm it.",
-    alt: `${NAME} app: the report screen, asking what kind of delay it is` },
-  { img: 'alert', title: "See the MTA's alert too.", body: "It's right there with your train, so you don't have to go hunting for it.",
-    alt: `${NAME} app: an MTA delay alert shown above train times` },
-  { img: 'trip', title: 'Then get there.', body: 'Pick a route and follow it stop by stop.',
+  { img: 'report', title: 'Say what’s happening.', body: 'Your train stopped? Tell riders behind you. Others can confirm what they see.',
+    alt: `${NAME} app: a rider report that a train stopped, with buttons to say it's still there or cleared` },
+  { img: 'alert', title: 'See the MTA’s alert too.', body: 'Official service changes and reports from other riders, in one place.',
+    alt: `${NAME} app: the L train, with an official MTA alert above a rider report` },
+  { img: 'trip', title: 'Then get there.', body: 'Plan a route and follow it stop by stop.',
     alt: `${NAME} app: a planned trip with its line, stops and arrival time` },
 ];
 

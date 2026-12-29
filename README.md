@@ -7,7 +7,7 @@ The public site for Glint, the NYC subway app by HekaTek LLC. Right now it's the
 - Confirmation email is sent with **Resend**
 - Page analytics through **Umami** (no cookies). No email addresses or commute details are sent to analytics.
 
-The design is in the "MT Beta Sign-up Page" canvas (the `GlintV2-*` frames). The spec is `GLINT_LAUNCH_STRATEGY/proposed/2026-12-22-waitlist-site-and-email-revision.md` in the MT project.
+The design is the V2 waitlist frames (`GLINT_Waitlist_Desktop` and `GLINT_Waitlist_Mobile`, Dark and Light). The earlier spec is `GLINT_LAUNCH_STRATEGY/proposed/2026-12-22-waitlist-site-and-email-revision.md` in the MT project.
 
 ## Run it locally
 
@@ -63,6 +63,7 @@ The top of the home page. Someone picks a line and gets Yeah, Kinda or No.
 - `GET /api/good?line=4` (`netlify/functions/good.mjs`) reads live trains and alerts from our own MTA relay (`routing.hekateknyc.com/mta/`), the same one the app uses. No keys needed.
 - Everyone asking about the same line shares one answer for 20 seconds, so visitors don't hit the relay directly.
 - It checks one main station per line, both directions, and shows the worse one. It compares the longest wait starting in the next 30 minutes with the normal wait for that hour. **Kinda** is 1.5 times normal (and at least 5 minutes more). **No** is 2 times normal (and at least 8 minutes more). An MTA delay alert makes it at least Kinda.
+- "Opposite direction" shows on the MTA box only when every alert shown names the other direction and none names this one. "Read MTA details" opens the MTA's longer description.
 - If the live data is more than 3 minutes old, it says "Can't tell" instead of guessing.
 - Normal waits are in `netlify/functions/lib/good-data.mjs`, counted from the MTA timetable that ends May 15, 2027. Rebuild it when a new one comes out.
 - Run the tests with `npm test`. It also works locally with plain `npm run dev`. (The sign-up form still needs `netlify dev`.)

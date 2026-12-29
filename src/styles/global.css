@@ -1,61 +1,61 @@
-/* Glint site styles. Look = the first MT sign-up frames (Main / Light):
-   navy-to-indigo gradient with corner glows (dark), soft gradient (light),
-   glass cards, indigo pill buttons. Theme follows the visitor's system setting. */
+/* Glint site styles. Look = the V2 waitlist frames (GLINT_Waitlist_Desktop and _Mobile, Dark and Light):
+   navy-to-indigo gradient (dark), pale blue gradient (light), solid cards, indigo buttons with rounded corners.
+   Theme follows the visitor's system setting unless they use the switcher. */
 
 :root {
   color-scheme: dark light;
   --font: 'Inter Variable', -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --bg: linear-gradient(160deg, #0f172a 0%, #0B1120 25%, #1e1b4b 55%, #0f172a 100%);
-  --bg-solid: #0B1120;
-  --glow: radial-gradient(120% 90% at 30% 0%, rgba(99,102,241,0.22), transparent 60%);
-  --glow2: radial-gradient(120% 80% at 50% 100%, rgba(14,165,233,0.12), transparent 70%);
-  --s1: rgba(22,30,50,0.82);
-  --s2: rgba(255,255,255,0.06);
-  --line: rgba(255,255,255,0.14);
-  --ctl: rgba(255,255,255,0.32);
-  --inbg: rgba(255,255,255,0.06);
-  --shadow: 0 8px 20px rgba(0,0,0,0.20);
-  --lift: 0 12px 22px rgba(49,46,129,0.35);
-  --frg: linear-gradient(135deg, rgba(99,102,241,0.28), rgba(14,165,233,0.12));
+  --bg: linear-gradient(180deg, #1b2142 0%, #0d1426 25%, #0d1426 30%, #1a1a44 73%, #0b1223 100%);
+  --bg-solid: #0d1426;
+  --s1: #242e49;
+  --s2: #1a2338;
+  --line: #30384d;
+  --ctl: #8592ac;
+  --inbg: #242e49;
+  --os: #343f5d;
+  --shadow: none;
+  --panel: #30375f;
+  --mta: #25466b;
+  --mta-t: #c3daff;
+  --phone: #0a0f1c;
   --t1: #F8FAFC;
-  --t2: rgba(248,250,252,0.78);
-  --t3: #A6B1C4;
-  --acc: #A5B4FC;
+  --t2: #c3cde1;
+  --t3: #b7c0d1;
+  --acc: #a5b4fc;
   --pri: #4F46E5;
   --prih: #4338CA;
   --err: #FCA5A5;
   --errbg: rgba(248,113,113,0.12);
-  --ok: #34D399;
-  --sel: rgba(99,102,241,0.22);
+  --sel: rgba(165,180,252,0.18);
   --good-yeah: #34D399;
-  --good-kinda: #FCD34D;
+  --good-kinda: #fccc0a;
   --good-no: #F87171;
-  --good-blue: #2F6BFF;
+  --good-blue: #7DA6FF;
 }
 
-/* Light theme: follows the system setting unless the visitor picks one with the switcher */
+/* Light theme: follows the system setting unless the visitor picks one with the switcher. Keep both blocks the same. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: linear-gradient(160deg, #F8FAFC 0%, #F1F5F9 45%, #F4F6F9 100%);
-    --bg-solid: #F8FAFC;
-    --glow: radial-gradient(120% 90% at 30% 0%, rgba(37,99,235,0.08), transparent 60%);
-    --glow2: radial-gradient(120% 80% at 50% 100%, rgba(37,99,235,0.05), transparent 70%);
+    --bg: linear-gradient(180deg, #edf3fc 0%, #f3f6fa 25%, #f7f9fc 50%, #f1f5f9 100%);
+    --bg-solid: #f3f6fa;
     --s1: #FFFFFF;
-    --s2: #F1F5F9;
-    --line: #E2E8F0;
-    --ctl: #94A3B8;
+    --s2: #FFFFFF;
+    --line: #dce3ec;
+    --ctl: #8290a6;
     --inbg: #FFFFFF;
-    --shadow: 0 1px 3px rgba(15,23,42,0.06);
-    --lift: 0 4px 12px rgba(79,70,229,0.22);
-    --frg: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(14,165,233,0.10));
+    --os: #eef2f7;
+    --shadow: 0 1px 3px rgba(15,23,42,0.05);
+    --panel: #e8eafd;
+    --mta: #e6effc;
+    --mta-t: #174397;
+    --phone: #FFFFFF;
     --t1: #0F172A;
-    --t2: #475569;
-    --t3: #525E73;
+    --t2: #46566a;
+    --t3: #526377;
     --acc: #4F46E5;
     --err: #B42318;
     --errbg: #FEF3F2;
-    --ok: #16A34A;
-    --sel: rgba(99,102,241,0.14);
+    --sel: rgba(79,70,229,0.12);
     --good-yeah: #166534;
     --good-kinda: #92400E;
     --good-no: #B42318;
@@ -63,36 +63,33 @@
   }
 }
 :root[data-theme="light"] {
-    --bg: linear-gradient(160deg, #F8FAFC 0%, #F1F5F9 45%, #F4F6F9 100%);
-    --bg-solid: #F8FAFC;
-    --glow: radial-gradient(120% 90% at 30% 0%, rgba(37,99,235,0.08), transparent 60%);
-    --glow2: radial-gradient(120% 80% at 50% 100%, rgba(37,99,235,0.05), transparent 70%);
-    --s1: #FFFFFF;
-    --s2: #F1F5F9;
-    --line: #E2E8F0;
-    --ctl: #94A3B8;
-    --inbg: #FFFFFF;
-    --shadow: 0 1px 3px rgba(15,23,42,0.06);
-    --lift: 0 4px 12px rgba(79,70,229,0.22);
-    --frg: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(14,165,233,0.10));
-    --t1: #0F172A;
-    --t2: #475569;
-    --t3: #525E73;
-    --acc: #4F46E5;
-    --err: #B42318;
-    --errbg: #FEF3F2;
-    --ok: #16A34A;
-    --sel: rgba(99,102,241,0.14);
-    --good-yeah: #166534;
-    --good-kinda: #92400E;
-    --good-no: #B42318;
-    --good-blue: #0039A6;
-  }
+  --bg: linear-gradient(180deg, #edf3fc 0%, #f3f6fa 25%, #f7f9fc 50%, #f1f5f9 100%);
+  --bg-solid: #f3f6fa;
+  --s1: #FFFFFF;
+  --s2: #FFFFFF;
+  --line: #dce3ec;
+  --ctl: #8290a6;
+  --inbg: #FFFFFF;
+  --os: #eef2f7;
+  --shadow: 0 1px 3px rgba(15,23,42,0.05);
+  --panel: #e8eafd;
+  --mta: #e6effc;
+  --mta-t: #174397;
+  --phone: #FFFFFF;
+  --t1: #0F172A;
+  --t2: #46566a;
+  --t3: #526377;
+  --acc: #4F46E5;
+  --err: #B42318;
+  --errbg: #FEF3F2;
+  --sel: rgba(79,70,229,0.12);
+  --good-yeah: #166534;
+  --good-kinda: #92400E;
+  --good-no: #B42318;
+  --good-blue: #0039A6;
+}
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
-
-/* The line that connects the page's sections. Glint's own indigo, so it doesn't compete with the train colors. */
-:root { --route: #6366f1; --route-dot: #312E81; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -106,30 +103,27 @@ body {
   -webkit-font-smoothing: antialiased;
   position: relative;
 }
-body::before, body::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none; }
-body::before { top: 0; height: 340px; background: var(--glow); }
-body::after { bottom: 0; height: 280px; background: var(--glow2); }
 
-.wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 80px; }
-@media (max-width: 720px) { .wrap { padding: 20px 20px 48px; gap: 56px; } }
+/* 1240 of content on a 1440 screen */
+.wrap { position: relative; max-width: 1304px; margin: 0 auto; padding: 24px 32px 28px; display: flex; flex-direction: column; gap: 40px; }
+@media (max-width: 720px) { .wrap { padding: 12px 20px 40px; gap: 20px; } }
 
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 60px; line-height: 1.03; letter-spacing: -0.025em; font-weight: 800; }
-h2 { font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; font-weight: 700; }
-@media (max-width: 720px) { h1 { font-size: 44px; } h2 { font-size: 28px; } }
+h1 { font-size: 88px; line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; }
+h2 { font-size: 40px; line-height: 1.27; letter-spacing: -0.015em; font-weight: 700; }
+@media (max-width: 720px) { h1 { font-size: 48px; } h2 { font-size: 24px; } }
 
 a { color: var(--acc); }
 .link { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
 .muted { color: var(--t2); }
 .subtle { color: var(--t3); }
-.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--acc); }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.card { border-radius: 22px; border: 1px solid var(--line); background: var(--s1); box-shadow: var(--shadow); }
+.card { border-radius: 24px; border: 1px solid var(--line); background: var(--s1); box-shadow: var(--shadow); }
 
 .cta {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 56px; padding: 0 28px; border-radius: 12px; border: 0;
+  min-height: 54px; padding: 0 38px; border-radius: 8px; border: 0;
   background: var(--pri); color: #fff; font: inherit; font-weight: 700; font-size: 16px;
   text-decoration: none; cursor: pointer;
 }
@@ -145,8 +139,7 @@ a { color: var(--acc); }
   color: #fff;
 }
 .bullet.dark { color: #000; }
-.bullet.sir { min-width: 44px; font-size: 13px; }
-.bullet.sm { height: 22px; min-width: 22px; font-size: 13px; }
+.bullet.sir { font-size: 0.72em; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

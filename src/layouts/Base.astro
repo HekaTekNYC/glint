@@ -30,8 +30,8 @@ const shareImage = new URL('/share.png', Astro.site).href;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#0B1120" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b2142" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#edf3fc" media="(prefers-color-scheme: light)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -57,7 +57,8 @@ const shareImage = new URL('/share.png', Astro.site).href;
           <span class="tag subtle">The NYC subway, with riders</span>
         </a>
         <div class="header-actions">
-          <a class="cta small" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">I want in</a>
+          <a class="check-link" href="/#check">Check your train</a>
+          <a class="cta small" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join <span class="the">the </span>beta</a>
           <ThemeToggle />
         </div>
       </header>
@@ -68,12 +69,21 @@ const shareImage = new URL('/share.png', Astro.site).href;
 </html>
 
 <style>
-  .site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--t1); text-decoration: none; }
-  .tile { width: 40px; height: 40px; border-radius: 12px; background: #6366f1; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
-  .name { font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
-  .tag { font-size: 14px; }
-  @media (max-width: 600px) { .tag { display: none; } .site-header { flex-wrap: nowrap; } }
-  .header-actions { display: flex; align-items: center; gap: 10px; }
-  .small { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .brand { display: flex; align-items: center; min-height: 44px; color: var(--t1); text-decoration: none; }
+  .tile { width: 37px; height: 37px; border-radius: 8px; background: var(--pri); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; }
+  .name { margin-left: 12px; font-weight: 700; font-size: 24px; letter-spacing: -0.01em; }
+  .tag { margin-left: 12px; font-size: 14px; }
+  .header-actions { display: flex; align-items: center; gap: 24px; }
+  .check-link { display: flex; align-items: center; min-height: 44px; margin-right: 84px; color: var(--t2); font-size: 16px; text-decoration: none; }
+  .check-link:hover { color: var(--t1); }
+  .small { white-space: pre; min-height: 44px; padding: 0 29px; font-size: 16px; }
+  @media (max-width: 1000px) { .tag { display: none; } .check-link { margin-right: 0; } }
+  @media (max-width: 720px) {
+    .check-link, .the { display: none; }
+    .header-actions { gap: 8px; }
+    .small { padding: 0 18px; }
+    .tile { width: 31px; height: 31px; font-size: 15px; }
+    .name { margin-left: 10px; font-size: 20px; }
+  }
 </style>

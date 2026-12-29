@@ -64,9 +64,14 @@ export function readAlerts(bytes, now) {
     const periods = all(a, 1).map(fields);
     if (periods.length && !periods.some((p) => (one(p, 1) || 0) <= now && (!one(p, 2) || one(p, 2) >= now))) continue;
     const routes = [...new Set(all(a, 5).map((s) => str(one(fields(s), 2))).filter(Boolean))];
-    const texts = all(sub(a, 10) || [], 1).map(fields).map((t) => ({ text: str(one(t, 1)), lang: str(one(t, 2)) }));
-    const text = (texts.find((t) => t.lang === 'en') || texts.find((t) => !t.lang) || texts[0])?.text || '';
-    out.push({ routes, type: str(one(sub(a, 1001) || [], 3)), text: text.replace(/\]\s*\[/g, '/').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim() });
+    const english = (id) => {
+      const texts = all(sub(a, id) || [], 1).map(fields).map((t) => ({ text: str(one(t, 1)), lang: str(one(t, 2)) }));
+      return (texts.find((t) => t.lang === 'en') || texts.find((t) => !t.lang) || (id === 10 && texts[0]))?.text || '';
+    };
+    const plain = (t) => t.replace(/\]\s*\[/g, '/').replace(/[[\]]/g, '');
+    const text = english(10), details = english(11); // the headline, and the MTA's longer description if there is one
+    out.push({ routes, type: str(one(sub(a, 1001) || [], 3)), text: plain(text).replace(/\s+/g, ' ').trim(),
+      details: plain(details).replace(/[^\S\n]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() });
   }
   return out;
 }
@@ -122,6 +127,12 @@ const SAME_PLATFORM = { 2: '3', 3: '2', 4: '5', 5: '4', A: 'C', C: 'A', B: 'D', 
 const heading = (lineId, dir, station) =>
   lineId === 'S' ? `42 St Shuttle ${dir.label.replace(/^To/, 'to')}` : `${dir.label} ${lineId} at ${station}`;
 
+/** True only when an alert names the other direction and never this one */
+const onlyAbout = (text, other, shown) => {
+  const t = text.toLowerCase();
+  return t.includes(other.toLowerCase()) && !t.includes(shown.toLowerCase()) && !/both directions/.test(t);
+};
+
 /** A train on the sister line that comes before the long wait is over */
 function otherTrain(lineId, check, trips, now) {
   const id = SAME_PLATFORM[lineId], line = LINES[id];
@@ -143,7 +154,7 @@ export function answer(lineId, feed, alerts, now) {
   // null = we couldn't get the alerts. That must never read as "the MTA says nothing".
   const mine = alerts && alerts.filter((a) => a.routes.some((r) => line.ids.includes(r)) && !/station notice/i.test(a.type));
   const live = mine ? mine.filter(REAL_TIME) : [];
-  const mta = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a) }));
+  const mta = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a), ...(a.details && { details: a.details }) }));
   const base = { ok: true, line: lineId, mta, checkedAt: now };
 
   if (!checks.length) {
@@ -163,7 +174,7 @@ export function answer(lineId, feed, alerts, now) {
     const i = c.missing ? null : c.worst.from;
     if (c.missing) { why = 'No trains listed here for the next hour and a half.'; todo = 'Pick another line.'; }
     else if (i < 0) { why = `The next one is ${mins(at[0])} away.`; todo = 'Give yourself extra time.'; }
-    else if (i === 0) { why = `Miss the next one and you wait ${mins(at[1] - at[0])}.`; todo = `Try to catch the one in ${mins(at[0])}.`; }
+    else if (i === 0) { why = `${at[1] - at[0]}-minute gap after the next train.`; todo = `Try to catch the one in ${mins(at[0])}.`; }
     else { why = `Fine for the next ${mins(at[i])}. Then you wait ${mins(at[i + 1] - at[i])}.`; todo = `Catch one in the next ${mins(at[i])}.`; }
     const swap = otherTrain(lineId, c, feed.trips, now);
     if (swap) { todo = `If it goes your way, take the ${swap.id} from the same platform. One is ${mins(swap.at)} away.`; instead = true; }
@@ -179,7 +190,9 @@ export function answer(lineId, feed, alerts, now) {
     ...base,
     answer: ['yeah', 'kinda', 'no'][level],
     heading: heading(lineId, c.dir, place.name),
+    station: place.name,
     direction: c.dir.label,
+    mtaAway: Boolean(other && mta?.length && mta.every((a) => onlyAbout(a.text, other.dir.label, c.dir.label))),
     why, todo, instead,
     times: at.slice(0, shown),
     gaps: c.gaps.map((g) => g.from).filter((from) => from + 1 < shown),
