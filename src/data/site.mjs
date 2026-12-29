@@ -11,4 +11,4 @@ export const SUPPORT_EMAIL = 'support@hekateknyc.com';
 export const LEGAL_APPROVED = false;
 
 /** Shown on the privacy and terms pages. Update it when their words change. */
-export const LEGAL_UPDATED = 'December 28, 2026';
+export const LEGAL_UPDATED = 'December 29, 2026';

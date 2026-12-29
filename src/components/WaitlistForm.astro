@@ -28,15 +28,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
     <fieldset class="field">
       <legend>Lines you ride most <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
-      <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3. First pick is your main line.</p>
+      <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3, starting with the one you ride most.</p>
       <div class="lines" id="line-group">
         {lines.map((l) => (
           <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
             <span class:list={['bullet', { dark: 'GLNQRW'.includes(l.id), sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
-            <span class="main-tag" aria-hidden="true" hidden>MAIN</span>
+            <span class="rank" aria-hidden="true" hidden></span>
           </button>
         ))}
-        <button type="button" class="chip line other" data-line="other" data-name="Other line" aria-pressed="false">Other<span class="main-tag" aria-hidden="true" hidden>MAIN</span></button>
+        <button type="button" class="chip line other" data-line="other" data-name="Other line" aria-pressed="false">Other<span class="rank" aria-hidden="true" hidden></span></button>
       </div>
       <p class="err" id="line-err" hidden>Pick at least one line, or Other</p>
     </fieldset>
@@ -114,7 +114,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     })
   );
 
-  // Lines: up to 3, first is main
+  // Lines: up to 3, ranked in the order they're picked. Taking one out moves the rest up.
+  const RANKS = ['1st', '2nd', '3rd'];
   const lineBtns = [...form.querySelectorAll('.line')];
   function renderLines() {
     const full = state.lines.length >= MAX;
@@ -122,13 +123,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       const i = state.lines.indexOf(b.dataset.line);
       b.setAttribute('aria-pressed', String(i >= 0));
       b.disabled = full && i < 0;
-      b.querySelector('.main-tag').hidden = i !== 0;
-      b.setAttribute('aria-label', b.dataset.name + (i === 0 ? ', main line' : i > 0 ? ', also ride' : ''));
+      const rank = b.querySelector('.rank');
+      rank.hidden = i < 0;
+      rank.textContent = RANKS[i] ?? '';
+      b.setAttribute('aria-label', b.dataset.name + (i >= 0 ? `, your ${RANKS[i]} choice` : ''));
     });
     const names = state.lines.map((id) => (id === 'other' ? 'Other' : id));
     $('line-summary').textContent = names.length
-      ? `Main line: ${names[0]}.` + (names.length > 1 ? ` Also: ${names.slice(1).join(', ')}.` : '')
-      : 'Pick up to 3. First pick is your main line.';
+      ? names.map((n, i) => `${RANKS[i]}: ${n}`).join(' · ')
+      : 'Pick up to 3, starting with the one you ride most.';
   }
   lineBtns.forEach((b) =>
     b.addEventListener('click', () => {
@@ -291,8 +294,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px var(--s1), 0 0 0 4px var(--acc); }
   .chip.line:nth-child(13) { grid-column: 1; } /* 12 lines a row, then Other at the end of the second */
   .chip.line.other { width: 64px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--os); font-size: 13px; }
-  .main-tag { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
-  .main-tag[hidden] { display: none; }
+  .rank { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
+  .rank[hidden] { display: none; }
   .check { display: flex; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--t2); cursor: pointer; }
   .check input { flex: none; width: 18px; height: 18px; margin: 0; appearance: none; border-radius: 4px; border: 1px solid var(--ctl); background: var(--inbg) center / 14px no-repeat; cursor: pointer; }
   .check input:checked { border-color: var(--pri); background-color: var(--pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E"); }

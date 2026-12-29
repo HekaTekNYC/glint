@@ -24,7 +24,7 @@ function bullet(id) {
 export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddress, siteUrl }) {
   const phone = os === 'ios' ? 'iPhone' : 'Android';
   const linesHtml = lines.map(bullet).join('');
-  const mainLabel = lines[0] === 'other' ? 'Other' : lines[0];
+  const ranked = lines.map((l, i) => `${['1st', '2nd', '3rd'][i]}: ${l === 'other' ? 'Other' : l}`).join(', ');
   const timesText = times.length ? times.map((t) => TIME_LABELS[t]).filter(Boolean).join(', ') : 'Not given';
   const P = 'margin:0 0 16px;font-size:16px;line-height:1.6;';
 
@@ -68,7 +68,7 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 22px;"><tr><td style="padding:18px;">
 <p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4F46E5;">WHAT YOU TOLD US</p>
-<p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">${linesHtml} Main line: <strong>${esc(mainLabel)}</strong></p>
+<p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">${linesHtml} Lines you ride most: <strong>${esc(ranked)}</strong></p>
 <p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">Usually rides: <strong>${esc(timesText)}</strong></p>
 <p class="t1" style="margin:0 0 10px;font-size:16px;line-height:1.6;color:#0F172A;">Phone: <strong>${phone}</strong></p>
 <p class="t3" style="margin:0;font-size:14px;color:#525E73;">Need to change something? Just reply to this email.</p>
@@ -86,8 +86,8 @@ export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddres
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="divider" style="border-top:1px solid #E2E8F0;"><tr><td class="t3" style="padding-top:16px;font-size:13px;line-height:1.55;color:#525E73;">
 ${NAME} is independent and not affiliated with the MTA. It is not an emergency service. In an emergency, call 911.<br><br>
-You're getting this because you joined the ${NAME} beta waitlist. We'll only email you about your spot unless you chose to get news too.<br><br>
-HekaTek LLC${mailingAddress ? ` · ${esc(mailingAddress)}` : ''}<br>
+You're getting this because you joined the ${NAME} beta waitlist. We'll only email you about your spot or this list, unless you chose to get news too.<br><br>
+Hekatek LLC${mailingAddress ? ` · ${esc(mailingAddress)}` : ''}<br>
 <span class="acc"><a href="${esc(siteUrl)}/privacy" style="color:#4F46E5;">Privacy policy</a></span>
 </td></tr></table>
 
@@ -107,7 +107,7 @@ WHAT HAPPENS NEXT
 3. Ride as you normally would, share what you actually see, and tell us what to fix.
 
 WHAT YOU TOLD US
-Lines: ${lines.map((l) => (l === 'other' ? 'Other' : l)).join(', ')} (main: ${mainLabel})
+Lines you ride most: ${ranked}
 Usually rides: ${timesText}
 Phone: ${phone}
 Need to change something? Just reply to this email.
@@ -121,7 +121,7 @@ Co-founders of ${NAME}
 
 ${NAME} is independent and not affiliated with the MTA. It is not an emergency service. In an emergency, call 911.
 You're getting this because you joined the ${NAME} beta waitlist.
-HekaTek LLC${mailingAddress ? ` · ${mailingAddress}` : ''}
+Hekatek LLC${mailingAddress ? ` · ${mailingAddress}` : ''}
 Privacy policy: ${siteUrl}/privacy`;
 
   return { subject: `You're on the ${NAME} beta waitlist`, html, text };

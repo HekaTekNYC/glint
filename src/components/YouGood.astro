@@ -52,7 +52,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   const nameOf = (id) => picks.find((p) => p.dataset.line === id).getAttribute('aria-label');
   const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'No.', off: 'Not running.' };
   const REFRESH_MS = 30000, KEEP_MS = 20000;
-  const FIRST_LINE = '6'; // shown before anyone picks, because the first test group rides the 6
+  const FIRST_LINE = '7'; // shown before anyone picks, as in the design
   const recent = new Map();
   let line = null, shown = null, shareText = '', timer, request = 0;
 

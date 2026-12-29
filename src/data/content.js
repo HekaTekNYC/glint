@@ -43,5 +43,6 @@ export const FAQ = [
   { q: 'Do I need the app to check my train?', a: `No. "You good?" works right here, free. The ${NAME} app is separate, and it's still being tested.` },
   { q: 'When can I get the app?', a: "We're inviting testers in small groups first. If you're picked, we'll email you how to install it." },
   { q: 'Is this part of the MTA?', a: `No. ${NAME} is independent. It shows official MTA information next to what riders report.` },
-  { q: 'What do you do with my email?', a: 'We use it to run the list and send beta emails. Your other answers help us form testing groups. We only send news if you ask for it, and we never sell personal data.' },
+  { q: 'What do you do with my email?', a: 'We use it to run the list and send beta emails. Your other answers help us form testing groups. We only send news if you ask for it, and we don\'t sell personal data.' },
+  { q: `Is ${NAME} the final name?`, a: "Maybe not. It's our working name. If it changes, we'll email you, and you won't have to do anything." },
 ];

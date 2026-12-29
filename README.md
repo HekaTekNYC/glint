@@ -1,6 +1,6 @@
 # Glint website
 
-The public site for Glint, the NYC subway app by HekaTek LLC. Right now it's the beta waitlist page. The privacy, terms and support pages are written and wait for both founders' approval.
+The public site for Glint, the NYC subway app by Hekatek LLC. Right now it's the beta waitlist page. The privacy, terms and support pages are written and wait for both founders' approval.
 
 - **Astro** static site, hosted on **Netlify**
 - Sign-ups go through a Netlify Function (`netlify/functions/join.mjs`) into a `waitlist` table in the existing MT **Supabase** project
@@ -43,7 +43,7 @@ Run `npm run launch-check`. It lists what's missing and never prints a setting's
 
 ## How the form works
 
-- Required: email, phone (iPhone or Android), 1 to 3 lines (first one is the main line). Optional: when you ride, how you heard about us, news opt-in (unchecked by default).
+- Required: email, phone (iPhone or Android), 1 to 3 lines, ranked (1st is `primary_line`, 2nd and 3rd are `other_lines` in order). Optional: when you ride, how you heard about us, news opt-in (unchecked by default).
 - Errors show at the top and under each field, and nothing typed is lost.
 - The button locks while sending, so a double click can't send twice.
 - The same email signing up again gets the same success screen and no second email, unless the first one never went out.
@@ -51,6 +51,16 @@ Run `npm run launch-check`. It lists what's missing and never prints a setting's
 - One connection can send the form 10 times a minute. Netlify answers 429 after that, and the form asks the person to wait.
 - A hidden field catches simple bots.
 - After joining, people get a share link with their own `?ref=` code. Who referred whom is saved in `referred_by`.
+
+## How many testers per line
+
+Every sign-up lands in a bucket for its 1st, 2nd and 3rd choice line. In the Supabase SQL Editor:
+
+```
+select * from waitlist_line_counts;
+```
+
+`rank_1`, `rank_2` and `rank_3` count people who ranked that line 1st, 2nd or 3rd. `riders` is everyone who picked it at all, so one person can count on up to three lines. Add up `rank_1` to get the number of people. It counts only people still on the list as `waitlisted`. The view comes from `supabase/migrations/20261229000000_waitlist_line_counts.sql`, and only the server and the dashboard can read it.
 
 ## Umami events
 
