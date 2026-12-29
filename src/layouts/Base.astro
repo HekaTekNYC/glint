@@ -64,11 +64,11 @@ const shareImage = new URL('/share.png', Astro.site).href;
           <a class="cta small" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join <span class="the">the </span>beta</a>
           <ThemeToggle />
         </div>
+        {review && <IconPicker />}
       </header>
       <slot />
       <Footer />
     </div>
-    {review && <IconPicker />}
   </body>
 </html>
 
