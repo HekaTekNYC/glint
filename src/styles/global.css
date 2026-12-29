@@ -132,7 +132,11 @@ a { color: var(--acc); }
 
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 
+/* Soft bevel on the line circles, like the Soft bevel icon: light from the top left, shade at the bottom right.
+   It stays on the rim, so the middle keeps the exact line color behind the letter. */
+:root { --bevel: inset 0 0 0 1px rgb(0 0 0 / .24), inset 2px 2px 1px rgb(255 255 255 / .5), inset -2px -2px 1.5px rgb(0 0 0 / .32); --bevel-sm: inset 0 0 0 .5px rgb(0 0 0 / .24), inset 1.25px 1.25px .75px rgb(255 255 255 / .5), inset -1.25px -1.25px 1px rgb(0 0 0 / .32); }
 .bullet {
+  box-shadow: var(--bevel);
   display: inline-flex; align-items: center; justify-content: center;
   height: 30px; min-width: 30px; border-radius: 999px;
   font-family: Helvetica, Arial, sans-serif; font-weight: 700; font-size: 17px; line-height: 1;
