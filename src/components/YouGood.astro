@@ -17,7 +17,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     <p class="pick-label" id="pick-label">Pick a line</p>
     <div class="picker" role="group" aria-labelledby="pick-label">
       {lines.map((l) => (
-        <button type="button" class:list={['pick', { dark: 'GLNQRW'.includes(l.id), sir: l.id === 'SIR' }]} data-line={l.id} aria-pressed="false" aria-label={lineName(l)} style={`background:${l.color}`}>{l.id}</button>
+        <button type="button" class:list={['pick', { dark: 'GNQRW'.includes(l.id), sir: l.id === 'SIR' }]} data-line={l.id} aria-pressed="false" aria-label={lineName(l)} style={`background:${l.color}`}>{l.id}</button>
       ))}
     </div>
     <div class="main">

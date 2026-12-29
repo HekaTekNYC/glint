@@ -32,7 +32,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <div class="lines" id="line-group">
         {lines.map((l) => (
           <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
-            <span class:list={['bullet', { dark: 'GLNQRW'.includes(l.id), sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
+            <span class:list={['bullet', { dark: 'GNQRW'.includes(l.id), sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
             <span class="rank" aria-hidden="true" hidden></span>
           </button>
         ))}

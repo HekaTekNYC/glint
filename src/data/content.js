@@ -8,7 +8,7 @@ export const LINES = [
   { id: '7', color: '#B933AD' },
   { id: 'A', color: '#0039A6' }, { id: 'B', color: '#FF6319' }, { id: 'C', color: '#0039A6' },
   { id: 'D', color: '#FF6319' }, { id: 'E', color: '#0039A6' }, { id: 'F', color: '#FF6319' },
-  { id: 'G', color: '#6CBE45' }, { id: 'J', color: '#996633' }, { id: 'L', color: '#A7A9AC', dark: true },
+  { id: 'G', color: '#6CBE45' }, { id: 'J', color: '#996633' }, { id: 'L', color: '#A7A9AC' },
   { id: 'M', color: '#FF6319' }, { id: 'N', color: '#FCCC0A', dark: true }, { id: 'Q', color: '#FCCC0A', dark: true },
   { id: 'R', color: '#FCCC0A', dark: true }, { id: 'S', color: '#808183', name: 'S shuttle' },
   { id: 'W', color: '#FCCC0A', dark: true }, { id: 'Z', color: '#996633' },
