@@ -4,11 +4,11 @@
 import { NAME } from '../../../src/data/site.mjs';
 
 const LINE_COLORS = {
-  1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD',
-  A: '#0039A6', C: '#0039A6', E: '#0039A6', SIR: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319',
-  G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
+  1: '#D82233', 2: '#D82233', 3: '#D82233', 4: '#009952', 5: '#009952', 6: '#009952', 7: '#9A38A1',
+  A: '#0062CF', C: '#0062CF', E: '#0062CF', SIR: '#08179C', B: '#EB6800', D: '#EB6800', F: '#EB6800', M: '#EB6800',
+  G: '#799534', J: '#8E5C33', Z: '#8E5C33', L: '#7C858C', N: '#F6BC26', Q: '#F6BC26', R: '#F6BC26', W: '#F6BC26', S: '#7C858C',
 };
-const DARK_GLYPH = new Set(['L', 'N', 'Q', 'R', 'W']);
+const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,7 +18,7 @@ function bullet(id) {
   const bg = LINE_COLORS[id] || '#64748B';
   const fg = DARK_GLYPH.has(id) ? '#000000' : '#FFFFFF';
   const w = id === 'SIR' ? 36 : 24;
-  return `<span style="display:inline-block;min-width:${w}px;height:24px;line-height:24px;border-radius:12px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${id === 'SIR' ? 11 : 13}px;text-align:center;vertical-align:middle;margin-right:4px;">${esc(id)}</span>`;
+  return `<span style="display:inline-block;min-width:${w}px;height:24px;line-height:24px;border-radius:5px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${id === 'SIR' ? 11 : 13}px;text-align:center;vertical-align:middle;margin-right:4px;">${esc(id)}</span>`;
 }
 
 export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddress, siteUrl }) {

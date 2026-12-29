@@ -132,24 +132,8 @@ a { color: var(--acc); }
 
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 
-/* Line tiles: the shape and soft bevel of the Soft bevel Glint icon (corners 21%, dark edge, light rim top left, shade bottom right).
-   White letters never get a lighter color behind them; only the lower right corner is shaded. */
-:root {
-  --tile-r: 21%;
-  --tile-font: 'Liberation Sans', Arial, Helvetica, sans-serif;
-  --bevel: inset 0 0 0 1px rgb(0 0 0 / .3), inset 2px 2px .5px rgb(255 255 255 / .42), inset -2px -2px 1px rgb(0 0 0 / .34);
-  --bevel-sm: inset 0 0 0 .5px rgb(0 0 0 / .3), inset 1.25px 1.25px .5px rgb(255 255 255 / .42), inset -1.25px -1.25px .75px rgb(0 0 0 / .34);
-  --tile-face: linear-gradient(135deg, transparent 45%, rgb(0 0 0 / .16));
-}
-.bullet {
-  box-shadow: var(--bevel);
-  display: inline-flex; align-items: center; justify-content: center;
-  height: 30px; min-width: 30px; border-radius: var(--tile-r); background-image: var(--tile-face) !important;
-  font-family: var(--tile-font); font-weight: 700; font-size: 17px; line-height: 1;
-  color: #fff;
-}
-.bullet.dark { color: #000; }
-.bullet.sir { font-size: 0.72em; }
+/* Corner of the line tiles in public/lines, for the ring around a picked one */
+:root { --tile-r: 21%; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

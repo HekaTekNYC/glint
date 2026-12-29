@@ -2,17 +2,18 @@
 
 import { NAME } from './site.mjs';
 
+// The MTA's published color codes: https://data.ny.gov/d/3uhz-sej2 (after a change, run scripts/make-line-tiles.py)
 export const LINES = [
-  { id: '1', color: '#EE352E' }, { id: '2', color: '#EE352E' }, { id: '3', color: '#EE352E' },
-  { id: '4', color: '#00933C' }, { id: '5', color: '#00933C' }, { id: '6', color: '#00933C' },
-  { id: '7', color: '#B933AD' },
-  { id: 'A', color: '#0039A6' }, { id: 'B', color: '#FF6319' }, { id: 'C', color: '#0039A6' },
-  { id: 'D', color: '#FF6319' }, { id: 'E', color: '#0039A6' }, { id: 'F', color: '#FF6319' },
-  { id: 'G', color: '#6CBE45' }, { id: 'J', color: '#996633' }, { id: 'L', color: '#A7A9AC', dark: true },
-  { id: 'M', color: '#FF6319' }, { id: 'N', color: '#FCCC0A', dark: true }, { id: 'Q', color: '#FCCC0A', dark: true },
-  { id: 'R', color: '#FCCC0A', dark: true }, { id: 'S', color: '#808183', name: 'S shuttle' },
-  { id: 'W', color: '#FCCC0A', dark: true }, { id: 'Z', color: '#996633' },
-  { id: 'SIR', color: '#0039A6', name: 'Staten Island Railway' },
+  { id: '1', color: '#D82233' }, { id: '2', color: '#D82233' }, { id: '3', color: '#D82233' },
+  { id: '4', color: '#009952' }, { id: '5', color: '#009952' }, { id: '6', color: '#009952' },
+  { id: '7', color: '#9A38A1' },
+  { id: 'A', color: '#0062CF' }, { id: 'B', color: '#EB6800' }, { id: 'C', color: '#0062CF' },
+  { id: 'D', color: '#EB6800' }, { id: 'E', color: '#0062CF' }, { id: 'F', color: '#EB6800' },
+  { id: 'G', color: '#799534' }, { id: 'J', color: '#8E5C33' }, { id: 'L', color: '#7C858C' },
+  { id: 'M', color: '#EB6800' }, { id: 'N', color: '#F6BC26' }, { id: 'Q', color: '#F6BC26' },
+  { id: 'R', color: '#F6BC26' }, { id: 'S', color: '#7C858C', name: 'S shuttle' },
+  { id: 'W', color: '#F6BC26' }, { id: 'Z', color: '#8E5C33' },
+  { id: 'SIR', color: '#08179C', name: 'Staten Island Railway' },
 ];
 
 // Order used everywhere on the page: by trunk line, not alphabetical
