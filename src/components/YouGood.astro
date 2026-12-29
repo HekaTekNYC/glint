@@ -3,9 +3,15 @@ import { LINES, LINE_ORDER, lineName } from '../data/content.js';
 const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 ---
 <section class="good" aria-labelledby="good-h">
+  <!-- Layout variants for review: ?hero=c or ?hero=d2 -->
+  <script is:inline>
+    { const h = new URLSearchParams(location.search).get('hero'); if (h === 'c' || h === 'd2') document.currentScript.parentElement.dataset.hero = h; }
+  </script>
   <div class="hello">
     <h1 id="good-h">You good?</h1>
     <p class="sub">Because your train might not be.</p>
+    <p class="sub alt-sub" data-for="d2">Pick your train.</p>
+    <p class="sub alt-sub" data-for="c">Ask about your train. Get a straight answer.</p>
     <p class="read">Get a quick read on your line before you head to the station.</p>
     <a href="#join" class="cta join-cta" data-umami-event="cta_click" data-umami-event-location="hero">Join the beta waitlist</a>
     <p class="by">Built independently by two developers.</p>
@@ -19,6 +25,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       {lines.map((l) => (
         <button type="button" class:list={['pick', { dark: 'GNQRW'.includes(l.id), sir: l.id === 'SIR' }]} data-line={l.id} aria-pressed="false" aria-label={lineName(l)} style={`background:${l.color}`}>{l.id}</button>
       ))}
+    </div>
+    <p class="stop swap" id="good-stop" hidden></p>
+    <div class="ans" id="good-ans">
+      <p class="ans-word swap" id="ans-word">…</p>
+      <p class="ans-why swap" id="ans-why">Pick your train to find out.</p>
+      <p class="ans-small swap" id="ans-small"></p>
+      <p class="ans-alert swap" id="ans-alert" hidden></p>
+      <a href="#join" class="cta ans-cta" data-umami-event="cta_click" data-umami-event-location="hero-card">Join the beta waitlist</a>
+      <p class="ans-more">Want this for your whole commute? <a href="#join">Join the beta waitlist.</a></p>
     </div>
     <div class="main">
       <h3 class="where"><span class="bullet badge" id="good-badge" aria-hidden="true"></span><span class="swap" id="good-where"></span></h3>
@@ -137,12 +152,27 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     if (alert !== alertText || details !== alertDetails) { alertText = alert; alertDetails = details; fitAlert(same && more.getAttribute('aria-expanded') === 'true'); }
 
     const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    showAnswer(ok && a, clock);
     $('good-time').textContent = ok ? `Checked ${clock} ET · ${a.answer === 'off' ? 'live MTA data' : 'this stop only'}` : '';
     shareText = ok ? `You good? ${id === 'S' ? 'Shuttle' : `${id} train`}: ${WORDS[a.answer]} ${a.answer === 'off' ? '' : `${a.heading}: `}${a.why}` : '';
     $('good-share').disabled = !ok;
     if (!same) $('good-share').textContent = 'Share check';
     card.setAttribute('aria-busy', 'false');
     shown = id;
+  }
+
+  /** Fills the short answer used by the hero variants */
+  function showAnswer(a, clock) {
+    $('ans-word').textContent = $('good-answer').textContent;
+    $('ans-why').textContent = $('good-why').textContent;
+    const count = a && (a.mta === null ? "Couldn't load MTA alerts" : a.mta.length ? `${a.mta.length} MTA alert${a.mta.length > 1 ? 's' : ''}` : 'No MTA alerts');
+    $('ans-small').textContent = a ? `${count} · checked ${clock}` : '';
+    const alert = $('ans-alert');
+    alert.hidden = !a?.mta?.length;
+    alert.textContent = alert.hidden ? '' : (a.mtaAway ? 'Opposite direction. ' : '') + a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n');
+    const stop = $('good-stop');
+    stop.hidden = !a;
+    stop.textContent = a ? `${a.line === 'S' || !a.station ? a.heading : `${a.station} · ${a.direction}`} ▾` : '';
   }
 
   async function check(picked) {
@@ -178,7 +208,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     history.replaceState(null, '', `?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), line: p.dataset.line })}${location.hash}`);
     choose(p.dataset.line, 'tap');
   }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && line) check(false); });
 
   $('good-share').addEventListener('click', async () => {
     const url = `${location.origin}/?line=${encodeURIComponent(shown)}`;
@@ -191,9 +221,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   // A shared link opens straight to that train
   const start = new URLSearchParams(location.search).get('line');
   const linked = picks.some((p) => p.dataset.line === start);
-  paint(linked ? start : FIRST_LINE);
-  $('good-where').textContent = nameOf(linked ? start : FIRST_LINE);
-  choose(linked ? start : FIRST_LINE, linked ? 'tap' : 'first');
+  // The hero variants wait for a pick instead of showing the 7
+  if (document.querySelector('.good').dataset.hero && !linked) {
+    card.dataset.answer = 'idle';
+    card.setAttribute('aria-busy', 'false');
+  } else {
+    paint(linked ? start : FIRST_LINE);
+    $('good-where').textContent = nameOf(linked ? start : FIRST_LINE);
+    choose(linked ? start : FIRST_LINE, linked ? 'tap' : 'first');
+  }
 </script>
 
 <style>
@@ -267,6 +303,60 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .share { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 600; cursor: pointer; }
   .share:hover { text-decoration: underline; text-underline-offset: 2px; }
   .share:disabled { opacity: .5; cursor: default; text-decoration: none; }
+
+  /* Hero variants (?hero=c, ?hero=d2): both columns share one grid so the picker can sit on either side */
+  .good:not([data-hero]) :is(.alt-sub, .stop, .ans) { display: none; }
+  .good[data-hero] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
+  .good[data-hero] :is(.hello, .result) { display: contents; }
+  .good[data-hero] :is(.sub:not(.alt-sub), .read, .by, .top, .pick-label, .main, .trains, .mta, .end) { display: none; }
+  .good[data-hero='c'] .alt-sub[data-for='d2'], .good[data-hero='d2'] .alt-sub[data-for='c'] { display: none; }
+  .good[data-hero] h1 { grid-area: h; padding-top: 24px; }
+  .good[data-hero] .alt-sub { grid-area: sub; margin-top: 8px; }
+  .good[data-hero] .picker { grid-area: pick; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; max-width: 542px; margin-top: 32px; padding: 0; border: 0; }
+  .good[data-hero] .stop { grid-area: stop; justify-self: start; margin-top: 18px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); font-size: 15px; font-weight: 600; color: var(--t2); }
+  .good[data-hero] .stop[hidden] { display: none; }
+  .good[data-hero] .join-cta { grid-area: cta; justify-self: start; margin-top: 40px; }
+  .good[data-hero] .ans { grid-area: ans; position: relative; padding: 32px 34px; border-radius: 24px; border: 1px solid var(--line); background: var(--s1); box-shadow: var(--shadow); }
+  .ans-word { font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
+  .result:is([data-answer='idle'], [data-answer='loading']) .ans-word { color: var(--t3); }
+  .result:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
+  .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
+  .result[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
+  .ans-small { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--t3); }
+  .ans-small:empty { display: none; }
+  .ans-alert { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--mta); color: var(--mta-t); font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+  .ans-alert[hidden] { display: none; }
+  .ans-cta { margin-top: 28px; }
+  .ans-more { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--t3); }
+
+  .good[data-hero='d2'] { grid-template-areas: 'h ans' 'sub ans' 'pick ans' 'stop ans' '. ans'; grid-template-rows: auto auto auto auto 1fr; }
+  .good[data-hero='d2'] .join-cta { display: none; }
+  .good[data-hero='d2'] .ans { margin-top: 24px; }
+
+  .good[data-hero='c'] { grid-template-areas: 'h ans' 'sub ans' 'cta ans' '. ans' '. pick' '. stop'; grid-template-rows: auto auto auto 1fr auto auto; }
+  .good[data-hero='c'] :is(.ans-cta, .ans-more) { display: none; }
+  .good[data-hero='c'] .ans { margin-top: 24px; }
+  .good[data-hero='c'] .picker { margin-top: 24px; }
+  /* Speech-bubble tail, pointing left at the headline */
+  .good[data-hero='c'] .ans::before {
+    content: ''; position: absolute; left: -12px; top: 44px; width: 22px; height: 22px; transform: rotate(45deg);
+    background: var(--s1); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+
+  @media (max-width: 760px) {
+    .good[data-hero] { grid-template-columns: minmax(0, 1fr); }
+    .good[data-hero] h1 { padding-top: 0; }
+    .good[data-hero] .picker { gap: 8px; margin-top: 22px; }
+    .good[data-hero] .ans { padding: 24px 22px; }
+    .ans-word { font-size: 56px; }
+    .ans-why { font-size: 17px; }
+    .good[data-hero='d2'] { grid-template-areas: 'h' 'sub' 'pick' 'stop' 'ans'; grid-template-rows: none; }
+    .good[data-hero='c'] { grid-template-areas: 'h' 'sub' 'ans' 'pick' 'stop' 'cta'; grid-template-rows: none; }
+    .good[data-hero='c'] .join-cta { display: inline-flex; margin-top: 28px; }
+    .good[data-hero='c'] .ans { margin-top: 28px; }
+    /* On one column the tail points up */
+    .good[data-hero='c'] .ans::before { left: 40px; top: -12px; border-bottom: 0; border-top: 1px solid var(--line); }
+  }
 
   @media (max-width: 1140px) {
     .good { grid-template-columns: minmax(0, 1fr); }
