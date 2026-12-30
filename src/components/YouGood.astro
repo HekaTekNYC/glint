@@ -30,8 +30,10 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     <div class="ans" id="good-ans">
       <p class="ans-word swap" id="ans-word">…</p>
       <p class="ans-why swap" id="ans-why">Pick your train to find out.</p>
+      <p class="stale" hidden>Train times may not be real time.</p>
       <p class="ans-small swap" id="ans-small"></p>
       <p class="ans-alert swap" id="ans-alert" hidden></p>
+      <div class="rows swap"></div>
       <a href="#join" class="cta ans-cta" data-umami-event="cta_click" data-umami-event-location="hero-card">Join the beta waitlist</a>
       <p class="ans-more">Want this for your whole commute? <a href="#join">Join the beta waitlist.</a></p>
     </div>
@@ -40,13 +42,10 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <div class="swap">
         <p class="answer" id="good-answer">Checking…</p>
         <p class="why" id="good-why"></p>
+        <p class="stale" hidden>Train times may not be real time.</p>
       </div>
     </div>
-    <div class="trains">
-      <h3 class="swap" id="good-trains-h">Next trains</h3>
-      <div class="track" id="good-track" role="img" aria-label="Next trains"></div>
-      <p class="swap usual" id="good-usual"></p>
-    </div>
+    <div class="rows swap"></div>
     <div class="mta">
       <div class="mta-top"><h3>MTA official</h3><span class="swap" id="good-away" hidden>Opposite direction</span></div>
       <p class="swap" id="good-mta"></p>
@@ -62,50 +61,44 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const card = $('check'), track = $('good-track'), mta = $('good-mta'), more = $('good-more');
+  const card = $('check'), mta = $('good-mta'), more = $('good-more');
   const picks = [...document.querySelectorAll('.pick')];
   const nameOf = (id) => picks.find((p) => p.dataset.line === id).getAttribute('aria-label');
-  const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'No.', off: 'Not running.' };
+  const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'Nope.', off: 'Not running.' };
   const REFRESH_MS = 30000, KEEP_MS = 20000;
   const FIRST_LINE = '7'; // shown before anyone picks, as in the design
   const recent = new Map();
   let line = null, shown = null, shareText = '', timer, request = 0;
 
-  // Reuse what's already on the timeline, so dots slide to their new spot instead of blinking out and back
-  function place(cls, items) {
-    const old = [...track.getElementsByClassName(cls)];
-    items.forEach(([left, width, text], i) => {
-      const n = old[i] ?? track.appendChild(Object.assign(document.createElement('span'), { className: cls }));
-      n.style.left = left;
-      if (width) n.style.width = width;
-      n.textContent = text ?? '';
+  const LABEL_GAP_MIN = 3;
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+
+  /** One row per direction: its answer, and a strip of the next half hour with long waits dashed */
+  function drawRows(a) {
+    const span = a?.rowMin;
+    const pos = (m) => `${(Math.min(m, span) / span * 100).toFixed(2)}%`;
+    const out = (a?.dirs ?? []).map((d) => {
+      const row = el('div', 'dir');
+      row.dataset.answer = d.answer;
+      const top = el('p', 'dir-top');
+      top.append(el('span', 'dir-label', d.label), el('span', 'dir-word', WORDS[d.answer]));
+      const strip = el('div', 'strip'), rail = el('div', 'rail');
+      strip.setAttribute('role', 'img');
+      strip.setAttribute('aria-label', d.times.length ? `${d.label} trains in ${d.times.join(', ')} minutes` : `No ${d.label} trains in the next ${span} minutes`);
+      const gaps = d.gaps.filter(([from]) => from < span);
+      gaps.forEach(([from, to]) => rail.append(Object.assign(el('span', 'gap'), { style: `left:${pos(from)};width:calc(${pos(to)} - ${pos(from)})` })));
+      let last = -LABEL_GAP_MIN;
+      d.times.forEach((m) => {
+        const dot = Object.assign(el('span', 'dot'), { style: `left:${pos(m)}` });
+        if (m - last >= LABEL_GAP_MIN) { dot.append(el('span', 't', m === 0 ? 'now' : String(m))); last = m; }
+        rail.append(dot);
+      });
+      strip.append(el('span', 'edge', 'Now'), rail, el('span', 'edge', `${span} min`));
+      row.append(top, strip);
+      if (gaps.length && d.usual) row.append(el('p', 'dir-usual', `Usually every ${d.usual} min`));
+      return row;
     });
-    old.slice(items.length).forEach((n) => n.remove());
-  }
-  function drawTrains(a) {
-    const t = a?.times ?? [];
-    if (!t.length) { ['bar', 'bar-label', 'dot', 'tick'].forEach((c) => place(c, [])); track.setAttribute('aria-label', 'No train times to show'); return; }
-    // Starts at the next train, unless the long wait is the one before it
-    const from0 = a.gaps.includes(-1) || t.length < 2 ? 0 : t[0];
-    const span = Math.max(from0 ? 12 : 20, t.at(-1) - from0), max = span * (from0 ? 1.16 : 1.07);
-    const pct = (m) => `${(((m - from0) / max + (from0 ? 0.055 : 0)) * 100).toFixed(2)}%`;
-    const wide = (m) => `${((m / max) * 100).toFixed(2)}%`;
-    const bars = [], ends = [];
-    a.gaps.forEach((from) => {
-      const x = from < 0 ? 0 : t[from], y = t[from + 1];
-      if (from >= 0) ends.push(x);
-      ends.push(y);
-      bars.push([pct(x), wide(y - x), (y - x) / max > 0.3 && a.gaps.length === 1 ? `${y - x} min gap` : `${y - x} min`]);
-    });
-    if (!a.gaps.length && t.length > 2) bars.push([pct(t[0]), wide(t.at(-1) - t[0]), `About every ${Math.max(1, Math.round((t.at(-1) - t[0]) / (t.length - 1)))} min`]);
-    // Label the trains on each side of a long wait first, then the rest where there's room
-    const ticks = [];
-    [...ends, ...t].forEach((m) => { if (!ticks.some((o) => Math.abs(o - m) / max < 0.18)) ticks.push(m); });
-    place('bar', bars.map(([x, w]) => [x, w]));
-    place('bar-label', bars);
-    place('dot', t.map((m) => [pct(m)]));
-    place('tick', ticks.sort((x, y) => x - y).map((m) => [`max(${pct(m)}, 18px)`, null, m === 0 ? 'now' : `${m} min`]));
-    track.setAttribute('aria-label', `Next trains in ${t.join(', ')} minutes`);
+    document.querySelectorAll('.rows').forEach((r) => r.replaceChildren(...out.map((n) => n.cloneNode(true))));
   }
 
   // Long alerts are cut to fit the box. The rest opens only if someone asks for it.
@@ -132,18 +125,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
   /** Swaps everything in the box at once */
   function show(id, a) {
-    const ok = Boolean(a), same = shown === id;
+    const ok = Boolean(a), same = shown === id, top = ok && (a.best ?? a);
     paint(id);
-    card.dataset.answer = ok ? a.answer : 'unknown';
-    $('good-where').textContent = !ok ? nameOf(id) : id === 'S' || !a.station ? a.heading : `${a.station} · ${a.direction}`;
-    $('good-answer').textContent = ok ? WORDS[a.answer] : "Can't tell.";
-    $('good-why').textContent = ok ? a.why : "The live train data isn't loading right now.";
-    drawTrains(a);
-    $('good-trains-h').textContent = !a?.direction ? 'Next trains' : a.line === 'S' ? 'Next shuttles' : `Next ${a.direction} trains`;
-    $('good-usual').textContent = !ok ? 'Not loading right now.' : !a.times?.length ? 'None listed right now.' : [
-      a.usual && `Usually about every ${a.usual === 1 ? 'minute' : `${a.usual} minutes`}`,
-      a.other && !a.other.ok && `${a.other.label} has a long wait too`,
-    ].filter(Boolean).join('. ');
+    card.dataset.answer = ok ? top.answer : 'unknown';
+    $('good-where').textContent = !ok ? nameOf(id) : a.station ?? a.heading;
+    $('good-answer').textContent = ok ? WORDS[top.answer] : "Can't tell.";
+    $('good-why').textContent = ok ? top.why : "The live train data isn't loading right now.";
+    const stale = ok && a.feedAt && Date.now() / 1000 - a.feedAt > 60;
+    document.querySelectorAll('.stale').forEach((n) => { n.hidden = !stale; });
+    drawRows(a);
     const alert = !ok ? 'Not loading right now.' : a.mta === null ? "We couldn't load the MTA's alerts just now."
       : a.mta.length ? a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n')
       : `No alerts for the ${a.line === 'S' ? 'shuttle' : a.line} right now.`;
@@ -154,7 +144,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
     showAnswer(ok && a, clock);
     $('good-time').textContent = ok ? `Checked ${clock} ET · ${a.answer === 'off' ? 'live MTA data' : 'this stop only'}` : '';
-    shareText = ok ? `You good? ${id === 'S' ? 'Shuttle' : `${id} train`}: ${WORDS[a.answer]} ${a.answer === 'off' ? '' : `${a.heading}: `}${a.why}` : '';
+    shareText = ok ? `You good? ${id === 'S' ? 'Shuttle' : `${id} train`}: ${WORDS[top.answer]} ${top.answer === 'off' ? '' : `${top.heading}: `}${top.why}` : '';
     $('good-share').disabled = !ok;
     if (!same) $('good-share').textContent = 'Share check';
     card.setAttribute('aria-busy', 'false');
@@ -172,7 +162,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     alert.textContent = alert.hidden ? '' : (a.mtaAway ? 'Opposite direction. ' : '') + a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n');
     const stop = $('good-stop');
     stop.hidden = !a;
-    stop.textContent = a ? `${a.line === 'S' || !a.station ? a.heading : `${a.station} · ${a.direction}`} ▾` : '';
+    stop.textContent = a ? $('good-where').textContent : '';
   }
 
   async function check(picked) {
@@ -275,17 +265,27 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .result:is([data-answer='off'], [data-answer='unknown'], [data-answer='loading']) .answer { font-size: 40px; }
   .why { min-height: 2.6em; font-size: 18px; line-height: 1.3; font-weight: 600; text-wrap: pretty; }
 
-  .result .trains { grid-column: 2; margin-top: 24px; }
-  .trains h3 { font-size: 12px; line-height: 1.5; font-weight: 600; text-transform: uppercase; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .usual { min-height: 2.8em; font-size: 13px; line-height: 1.4; color: var(--t3); }
-  .track { position: relative; height: 58px; margin-top: 4px; }
-  .track::before { content: ''; position: absolute; left: 0; right: 0; top: 27px; height: 2px; background: var(--line); }
+  .stale { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--t3); }
+  .stale[hidden] { display: none; }
+
+  /* Two direction rows. The dashed parts are waits longer than 1.5 times the usual one. */
+  .result > .rows { grid-column: 2; min-height: 150px; margin-top: 14px; }
   /* These are added by the script, so they need :global */
-  .track :global(span) { position: absolute; transition: left .28s ease, width .28s ease, background-color .2s, color .2s; }
-  .track :global(.bar) { top: 26px; height: 4px; border-radius: 2px; background: var(--train); }
-  .track :global(.bar-label) { top: 2px; display: flex; justify-content: center; white-space: nowrap; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--tone); }
-  .track :global(.dot) { z-index: 1; top: 23px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--train); }
-  .track :global(.tick) { top: 37px; width: 60px; margin-left: -30px; text-align: center; font-size: 13px; line-height: 18px; color: var(--t3); font-variant-numeric: tabular-nums; }
+  .rows :global(.dir + .dir) { margin-top: 12px; }
+  .rows :global(.dir[data-answer='yeah']) { --tone: var(--good-yeah); }
+  .rows :global(.dir[data-answer='kinda']) { --tone: var(--good-kinda); }
+  .rows :global(.dir[data-answer='no']) { --tone: var(--good-no); }
+  .rows :global(.dir-top) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.4; }
+  .rows :global(.dir-label) { font-weight: 600; color: var(--t2); }
+  .rows :global(.dir-word) { font-weight: 700; color: var(--tone); }
+  .rows :global(.strip) { display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; }
+  .rows :global(.edge) { flex: none; font-size: 12px; line-height: 14px; color: var(--t3); }
+  .rows :global(.rail) { position: relative; flex: 1; height: 30px; margin-top: 6px; }
+  .rows :global(.rail)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--train); }
+  .rows :global(.gap) { position: absolute; top: -1px; height: 5px; background: repeating-linear-gradient(90deg, var(--t3) 0 5px, transparent 5px 9px) center / 100% 2px no-repeat, var(--s1); }
+  .rows :global(.dot) { position: absolute; top: -3.5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--train); box-shadow: 0 0 0 2px var(--s1); }
+  .rows :global(.t) { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 14px; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows :global(.dir-usual) { font-size: 12px; line-height: 1.4; color: var(--t3); }
 
   .mta { min-height: 78px; margin-top: 8px; padding: 9px 13px 7px; border-radius: 12px; background: var(--mta); }
   .mta-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.4; color: var(--mta-t); }
@@ -308,7 +308,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .good:not([data-hero]) :is(.alt-sub, .stop, .ans) { display: none; }
   .good[data-hero] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
   .good[data-hero] :is(.hello, .result) { display: contents; }
-  .good[data-hero] :is(.sub:not(.alt-sub), .read, .by, .top, .pick-label, .main, .trains, .mta, .end) { display: none; }
+  .good[data-hero] :is(.sub:not(.alt-sub), .read, .by, .top, .pick-label, .main, .result > .rows, .mta, .end) { display: none; }
   .good[data-hero='c'] .alt-sub[data-for='d2'], .good[data-hero='d2'] .alt-sub[data-for='c'] { display: none; }
   .good[data-hero] h1 { grid-area: h; padding-top: 24px; }
   .good[data-hero] .alt-sub { grid-area: sub; margin-top: 8px; }
@@ -326,6 +326,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .ans-small:empty { display: none; }
   .ans-alert { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--mta); color: var(--mta-t); font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
   .ans-alert[hidden] { display: none; }
+  .ans .rows { margin-top: 20px; }
+  .ans .rows:empty { display: none; }
   .ans-cta { margin-top: 28px; }
   .ans-more { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--t3); }
 
@@ -371,15 +373,13 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     .join-cta, .by { display: none; }
 
     .result { grid-template-columns: minmax(0, 1fr); margin: 0 -8px; padding: 22px 19px 10px; }
-    .result .main, .result .trains { grid-column: 1; }
+    .result .main, .result > .rows { grid-column: 1; }
     .top h2 { font-size: 22px; }
     .top span { font-size: 12px; }
     .pick-label { font-size: 14px; }
     .picker { grid-template-columns: repeat(7, 36px); justify-content: space-between; row-gap: 8px; }
     .answer { height: 56px; font-size: 54px; }
     .why { min-height: 2.75em; font-size: 15.5px; line-height: 1.35; }
-    .result .trains { margin-top: 8px; }
-    .trains h3 { font-size: 13px; text-transform: none; }
     .mta { min-height: 108px; padding: 11px 13px 9px; }
     #good-mta { -webkit-line-clamp: 3; line-clamp: 3; font-size: 14px; }
     #good-mta.cut { -webkit-line-clamp: 2; line-clamp: 2; }
