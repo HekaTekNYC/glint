@@ -1,6 +1,7 @@
 ---
 import { LINES, LINE_ORDER, lineName, TIMES, SOURCES } from '../data/content.js';
 import { NAME } from '../data/site.mjs';
+import LineTile from './LineTile.astro';
 const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 ---
 <div class="form-box">
@@ -32,7 +33,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <div class="lines" id="line-group">
         {lines.map((l) => (
           <button type="button" class="chip line" data-line={l.id} data-name={lineName(l)} aria-pressed="false" aria-label={lineName(l)}>
-            <span class:list={['bullet', { dark: 'GNQRW'.includes(l.id), sir: l.id === 'SIR' }]} style={`background:${l.color}`} aria-hidden="true">{l.id}</span>
+            <LineTile id={l.id} />
             <span class="rank" aria-hidden="true" hidden></span>
           </button>
         ))}
@@ -289,9 +290,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .chip:not(.line)[aria-pressed='true']::before { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
   .chip[aria-pressed='true'] { border-color: var(--acc); background: var(--sel); box-shadow: inset 0 0 0 1px var(--acc); }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
-  .chip.line { position: relative; width: 30px; min-height: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; }
+  .chip.line { position: relative; width: 30px; min-height: 30px; height: 30px; padding: 0; border: 0; background: none; }
   .chip.line::after { content: ''; position: absolute; inset: -5px -7px; } /* a bigger area to tap */
-  .chip.line[aria-pressed='true'] { background: var(--sel); box-shadow: 0 0 0 2px var(--s1), 0 0 0 4px var(--acc); }
+  .chip.line[aria-pressed='true'] { background: none; box-shadow: none; }
   .chip.line:nth-child(13) { grid-column: 1; } /* 12 lines a row, then Other at the end of the second */
   .chip.line.other { width: 64px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--os); font-size: 13px; }
   .rank { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
@@ -322,7 +323,6 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     .chip.line:nth-child(13) { grid-column: auto; }
     .chip.line.other { grid-column: span 2; }
     .chip.line { width: 32px; height: 32px; }
-    .chip.line .bullet { height: 32px; min-width: 32px; }
     .chip.line::after { inset: -5px -6px; }
   }
   @media (min-width: 520px) and (max-width: 600px) { .lines { grid-template-columns: repeat(10, 32px); } }
