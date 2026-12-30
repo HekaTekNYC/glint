@@ -3,82 +3,47 @@ import { LINES, LINE_ORDER, lineName } from '../data/content.js';
 import LineTile from './LineTile.astro';
 const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 ---
-<section class="good" aria-labelledby="good-h">
-  <!-- Layout variants for review: ?hero=c or ?hero=d2 -->
-  <script is:inline>
-    { const h = new URLSearchParams(location.search).get('hero'); if (h === 'c' || h === 'd2') document.currentScript.parentElement.dataset.hero = h; }
-  </script>
-  <div class="hello">
+<section class="good" id="check" data-answer="idle" aria-busy="false" aria-labelledby="good-h">
+  <div class="ask">
     <h1 id="good-h">You good?</h1>
-    <p class="sub">Because your train might not be.</p>
-    <p class="sub alt-sub" data-for="d2">Pick your train.</p>
-    <p class="sub alt-sub" data-for="c">Ask about your train. Get a straight answer.</p>
-    <p class="read">Get a quick read on your line before you head to the station.</p>
-    <a href="#join" class="cta join-cta" data-umami-event="cta_click" data-umami-event-location="hero">Join the beta waitlist</a>
-    <p class="by">Built independently by two developers.</p>
-  </div>
-
-  <!-- This box never opens, closes or changes size between trains. Each slot keeps its height and only the words and dots inside change. -->
-  <div class="card result" id="check" data-answer="loading" aria-busy="true">
-    <div class="top"><h2>Check your train</h2><span>Free · no download</span></div>
-    <p class="pick-label" id="pick-label">Pick a line</p>
+    <p class="sub" id="pick-label">Pick your train.</p>
     <div class="picker" role="group" aria-labelledby="pick-label">
       {lines.map((l) => (
         <button type="button" class="pick" data-line={l.id} data-color={l.color} aria-pressed="false" aria-label={lineName(l)}><LineTile id={l.id} /></button>
       ))}
     </div>
     <p class="stop swap" id="good-stop" hidden></p>
-    <div class="ans" id="good-ans">
-      <p class="ans-word swap" id="ans-word">…</p>
-      <p class="ans-why swap" id="ans-why">Pick your train to find out.</p>
-      <p class="stale" hidden>Train times may not be real time.</p>
-      <p class="ans-small swap" id="ans-small"></p>
-      <p class="ans-alert swap" id="ans-alert" hidden></p>
-      <div class="rows swap"></div>
-      <a href="#join" class="cta ans-cta" data-umami-event="cta_click" data-umami-event-location="hero-card">Join the beta waitlist</a>
-      <p class="ans-more">Want this for your whole commute? <a href="#join">Join the beta waitlist.</a></p>
-    </div>
-    <div class="main">
-      <h3 class="where"><img class="badge" id="good-badge" alt="" width="22" height="22" /><span class="swap" id="good-where"></span></h3>
-      <div class="swap">
-        <p class="answer" id="good-answer">Checking…</p>
-        <p class="why" id="good-why"></p>
-        <p class="stale" hidden>Train times may not be real time.</p>
-      </div>
-    </div>
-    <div class="rows swap"></div>
-    <div class="mta">
-      <div class="mta-top"><h3>MTA official</h3><span class="swap" id="good-away" hidden>Opposite direction</span></div>
-      <p class="swap" id="good-mta"></p>
-      <button type="button" class="more" id="good-more" aria-expanded="false" aria-controls="good-mta" hidden><span id="good-more-t">Read MTA details</span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>
-    </div>
-    <div class="end">
-      <p id="good-time"></p>
-      <button type="button" class="share" id="good-share" disabled>Share check</button>
-    </div>
+  </div>
+
+  <div class="card ans">
+    <p class="ans-word swap" id="ans-word">…</p>
+    <p class="ans-why swap" id="ans-why">Pick your train to find out.</p>
+    <p class="stale" id="ans-stale" hidden>Train times may not be real time.</p>
+    <p class="ans-small swap" id="ans-small"></p>
+    <p class="ans-alert swap" id="ans-alert" hidden></p>
+    <div class="rows swap" id="good-rows"></div>
+    <a href="#join" class="cta ans-cta" data-umami-event="cta_click" data-umami-event-location="hero-card">Join the beta waitlist</a>
+    <p class="ans-more">Want this for your whole commute? <a href="#join">Join the beta waitlist.</a></p>
   </div>
   <p class="visually-hidden" role="status" id="good-live"></p>
 </section>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const card = $('check'), mta = $('good-mta'), more = $('good-more');
+  const box = $('check');
   const picks = [...document.querySelectorAll('.pick')];
-  const nameOf = (id) => picks.find((p) => p.dataset.line === id).getAttribute('aria-label');
   const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'Nope.', off: 'Not running.' };
-  const REFRESH_MS = 30000, KEEP_MS = 20000;
-  const FIRST_LINE = '7'; // shown before anyone picks, as in the design
+  const REFRESH_MS = 30000, KEEP_MS = 20000, STALE_SEC = 60, LABEL_GAP_MIN = 3;
   const recent = new Map();
-  let line = null, shown = null, shareText = '', timer, request = 0;
+  let line = null, timer, request = 0;
 
-  const LABEL_GAP_MIN = 3;
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
 
   /** One row per direction: its answer, and a strip of the next half hour with long waits dashed */
   function drawRows(a) {
     const span = a?.rowMin;
     const pos = (m) => `${(Math.min(m, span) / span * 100).toFixed(2)}%`;
-    const out = (a?.dirs ?? []).map((d) => {
+    $('good-rows').replaceChildren(...(a?.dirs ?? []).map((d) => {
       const row = el('div', 'dir');
       row.dataset.answer = d.answer;
       const top = el('p', 'dir-top');
@@ -98,70 +63,32 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       row.append(top, strip);
       if (gaps.length && d.usual) row.append(el('p', 'dir-usual', `Usually every ${d.usual} min`));
       return row;
-    });
-    document.querySelectorAll('.rows').forEach((r) => r.replaceChildren(...out.map((n) => n.cloneNode(true))));
+    }));
   }
 
-  // Long alerts are cut to fit the box. The rest opens only if someone asks for it.
-  let alertText = '', alertDetails = '';
-  function fitAlert(open = false) {
-    mta.className = open ? 'swap open' : 'swap';
-    mta.textContent = (open && alertDetails ? alertDetails : alertText).replaceAll('-bound', '\u2011bound'); // keeps "Flushing-bound" on one line
-    more.hidden = !open && !alertDetails && mta.scrollHeight <= mta.clientHeight + 2;
-    if (!more.hidden && !open) mta.classList.add('cut');
-    more.setAttribute('aria-expanded', String(open));
-    $('good-more-t').textContent = open ? 'Show less' : 'Read MTA details';
-  }
-  more.addEventListener('click', () => fitAlert(more.getAttribute('aria-expanded') !== 'true'));
-  addEventListener('resize', () => { if (more.getAttribute('aria-expanded') !== 'true') fitAlert(); });
-
-  function paint(id) {
-    const pick = picks.find((p) => p.dataset.line === id);
-    card.style.setProperty('--line-color', pick.dataset.color);
-    card.dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(id));
-    $('good-badge').src = pick.querySelector('.line-tile').src;
-  }
-
-  /** Swaps everything in the box at once */
+  /** Swaps everything in the card at once */
   function show(id, a) {
-    const ok = Boolean(a), same = shown === id, top = ok && (a.best ?? a);
-    paint(id);
-    card.dataset.answer = ok ? top.answer : 'unknown';
-    $('good-where').textContent = !ok ? nameOf(id) : a.station ?? a.heading;
-    $('good-answer').textContent = ok ? WORDS[top.answer] : "Can't tell.";
-    $('good-why').textContent = ok ? top.why : "The live train data isn't loading right now.";
-    const stale = ok && a.feedAt && Date.now() / 1000 - a.feedAt > 60;
-    document.querySelectorAll('.stale').forEach((n) => { n.hidden = !stale; });
-    drawRows(a);
-    const alert = !ok ? 'Not loading right now.' : a.mta === null ? "We couldn't load the MTA's alerts just now."
-      : a.mta.length ? a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n')
-      : `No alerts for the ${a.line === 'S' ? 'shuttle' : a.line} right now.`;
-    $('good-away').hidden = !a?.mtaAway;
-    const details = a?.mta?.some((m) => m.details) ? a.mta.map((m) => [(m.planned ? 'Planned work: ' : '') + m.text, m.details].filter(Boolean).join('\n')).join('\n\n') : '';
-    if (alert !== alertText || details !== alertDetails) { alertText = alert; alertDetails = details; fitAlert(same && more.getAttribute('aria-expanded') === 'true'); }
+    const ok = Boolean(a), top = ok && (a.best ?? a);
+    const pick = picks.find((p) => p.dataset.line === id);
+    box.style.setProperty('--line-color', pick.dataset.color);
+    box.dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(id));
+    box.dataset.answer = ok ? top.answer : 'unknown';
+    $('ans-word').textContent = ok ? WORDS[top.answer] : "Can't tell.";
+    $('ans-why').textContent = ok ? top.why : "The live train data isn't loading right now.";
+    $('ans-stale').hidden = !(ok && a.feedAt && Date.now() / 1000 - a.feedAt > STALE_SEC);
 
     const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    showAnswer(ok && a, clock);
-    $('good-time').textContent = ok ? `Checked ${clock} ET · ${a.answer === 'off' ? 'live MTA data' : 'this stop only'}` : '';
-    shareText = ok ? `You good? ${id === 'S' ? 'Shuttle' : `${id} train`}: ${WORDS[top.answer]} ${top.answer === 'off' ? '' : `${top.heading}: `}${top.why}` : '';
-    $('good-share').disabled = !ok;
-    if (!same) $('good-share').textContent = 'Share check';
-    card.setAttribute('aria-busy', 'false');
-    shown = id;
-  }
-
-  /** Fills the short answer used by the hero variants */
-  function showAnswer(a, clock) {
-    $('ans-word').textContent = $('good-answer').textContent;
-    $('ans-why').textContent = $('good-why').textContent;
-    const count = a && (a.mta === null ? "Couldn't load MTA alerts" : a.mta.length ? `${a.mta.length} MTA alert${a.mta.length > 1 ? 's' : ''}` : 'No MTA alerts');
-    $('ans-small').textContent = a ? `${count} · checked ${clock}` : '';
+    const count = ok && (a.mta === null ? "Couldn't load MTA alerts" : a.mta.length ? `${a.mta.length} MTA alert${a.mta.length > 1 ? 's' : ''}` : 'No MTA alerts');
+    $('ans-small').textContent = ok ? `${count} · checked ${clock}` : '';
     const alert = $('ans-alert');
     alert.hidden = !a?.mta?.length;
     alert.textContent = alert.hidden ? '' : (a.mtaAway ? 'Opposite direction. ' : '') + a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n');
+    drawRows(a);
+
     const stop = $('good-stop');
-    stop.hidden = !a;
-    stop.textContent = a ? $('good-where').textContent : '';
+    stop.hidden = !ok;
+    stop.textContent = ok ? a.station ?? a.heading : '';
+    box.setAttribute('aria-busy', 'false');
   }
 
   async function check(picked) {
@@ -169,7 +96,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     let a = null;
     if (picked && kept && Date.now() - kept.at < KEEP_MS) a = kept.a;
     else {
-      if (picked) card.setAttribute('aria-busy', 'true'); // the old answer stays, dimmed, until the new one is ready
+      if (picked) box.setAttribute('aria-busy', 'true'); // the old answer stays, dimmed, until the new one is ready
       try {
         const res = await fetch(`/api/good?line=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(12000) });
         if (res.ok) a = await res.json();
@@ -179,89 +106,69 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     }
     if (mine !== request) return; // they've already picked another train
     show(id, a);
-    if (picked === 'tap') {
-      $('good-live').textContent = `${$('good-where').textContent}. ${$('good-answer').textContent} ${$('good-why').textContent}`;
+    if (picked) {
+      $('good-live').textContent = `${$('good-stop').textContent}. ${$('ans-word').textContent} ${$('ans-why').textContent}`;
       // Only the answer is counted. The line someone rides is not sent to analytics.
       window.umami?.track('you_good_checked', { answer: a ? a.answer : 'unknown' });
     }
   }
 
-  function choose(id, how) {
+  function choose(id) {
     line = id;
     picks.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.line === id)));
-    check(how);
+    check(true);
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden) check(false); }, REFRESH_MS);
   }
   picks.forEach((p) => p.addEventListener('click', () => {
     history.replaceState(null, '', `?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), line: p.dataset.line })}${location.hash}`);
-    choose(p.dataset.line, 'tap');
+    choose(p.dataset.line);
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && line) check(false); });
 
-  $('good-share').addEventListener('click', async () => {
-    const url = `${location.origin}/?line=${encodeURIComponent(shown)}`;
-    window.umami?.track('you_good_shared');
-    if (navigator.share) { try { await navigator.share({ text: shareText, url }); } catch {} return; }
-    try { await navigator.clipboard.writeText(`${shareText} ${url}`); $('good-share').textContent = 'Copied'; }
-    catch { $('good-share').textContent = "Couldn't copy"; }
-  });
-
   // A shared link opens straight to that train
   const start = new URLSearchParams(location.search).get('line');
-  const linked = picks.some((p) => p.dataset.line === start);
-  // The hero variants wait for a pick instead of showing the 7
-  if (document.querySelector('.good').dataset.hero && !linked) {
-    card.dataset.answer = 'idle';
-    card.setAttribute('aria-busy', 'false');
-  } else {
-    paint(linked ? start : FIRST_LINE);
-    $('good-where').textContent = nameOf(linked ? start : FIRST_LINE);
-    choose(linked ? start : FIRST_LINE, linked ? 'tap' : 'first');
-  }
+  if (picks.some((p) => p.dataset.line === start)) choose(start);
 </script>
 
 <style>
-  /* Matches the V2 waitlist frames */
-  .good { display: grid; grid-template-columns: minmax(0, 452fr) minmax(0, 752fr); gap: 36px; }
-  .hello { padding-top: 30px; }
-  h1 { white-space: nowrap; }
-  .sub { margin-top: 6px; font-size: 27px; line-height: 1.4; color: var(--t2); }
-  .read { margin-top: 30px; max-width: 440px; font-size: 20px; line-height: 1.4; color: var(--t2); text-wrap: pretty; }
-  .join-cta { margin-top: 68px; }
-  .by { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--t3); }
+  .good { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; scroll-margin-top: 20px; }
+  h1 { padding-top: 24px; white-space: nowrap; }
+  .sub { margin-top: 8px; font-size: 27px; line-height: 1.4; color: var(--t2); }
 
-  .result { padding: 22px 25px 14px; display: grid; grid-template-columns: minmax(0, 1fr) 313px; column-gap: 32px; scroll-margin-top: 20px; }
-  .result > * { grid-column: 1 / -1; }
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .top h2 { font-size: 26px; line-height: 1.35; }
-  .top span { font-size: 13px; color: var(--t3); }
-  .pick-label { font-size: 15px; line-height: 1.6; color: var(--t3); }
-  .picker { display: grid; grid-template-columns: repeat(12, 36px); gap: 8px; margin-top: 5px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .picker { display: flex; flex-wrap: wrap; gap: 10px; max-width: 542px; margin-top: 32px; }
   .pick { position: relative; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
   .pick::after { content: ''; position: absolute; inset: -4px; } /* 44px to tap */
+  .stop { display: inline-block; margin-top: 18px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); font-size: 15px; font-weight: 600; color: var(--t2); }
+  .stop[hidden] { display: none; }
 
-  .result[data-answer='yeah'] { --tone: var(--good-yeah); }
-  .result[data-answer='kinda'] { --tone: var(--good-kinda); }
-  .result[data-answer='no'] { --tone: var(--good-no); }
-  /* The timeline is drawn in the train's own color. The MTA's dark blue is lost on the dark card, so it's brighter there. */
-  .result { --train: var(--line-color); }
-  .result[data-blue='true'] { --train: var(--good-blue); }
+  .good[data-answer='yeah'] { --tone: var(--good-yeah); }
+  .good[data-answer='kinda'] { --tone: var(--good-kinda); }
+  .good[data-answer='no'] { --tone: var(--good-no); }
+  /* The rows are drawn in the train's own color. The MTA's dark blue is lost on the dark card, so it's brighter there. */
+  .good { --train: var(--line-color); }
+  .good[data-blue='true'] { --train: var(--good-blue); }
   .swap { transition: opacity .16s ease; }
-  .result[aria-busy='true'] .swap { opacity: .45; }
+  .good[aria-busy='true'] .swap { opacity: .45; }
 
-  .result .main { grid-column: 1; margin-top: 12px; }
-  .where { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 16px; line-height: 1.3; }
-  .badge { flex: none; width: 22px; height: 22px; }
-  .answer { display: flex; align-items: center; height: 62px; font-size: 64px; line-height: 1; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
-  .result:is([data-answer='off'], [data-answer='unknown'], [data-answer='loading']) .answer { font-size: 40px; }
-  .why { min-height: 2.6em; font-size: 18px; line-height: 1.3; font-weight: 600; text-wrap: pretty; }
-
+  .ans { margin-top: 24px; padding: 32px 34px; }
+  .ans-word { font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
+  .good[data-answer='idle'] .ans-word { color: var(--t3); }
+  .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
+  .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
+  .good[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
   .stale { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--t3); }
   .stale[hidden] { display: none; }
+  .ans-small { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--t3); }
+  .ans-small:empty { display: none; }
+  .ans-alert { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--mta); color: var(--mta-t); font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+  .ans-alert[hidden] { display: none; }
+  .ans-cta { margin-top: 28px; }
+  .ans-more { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--t3); }
 
   /* Two direction rows. The dashed parts are waits longer than 1.5 times the usual one. */
-  .result > .rows { grid-column: 2; min-height: 150px; margin-top: 14px; }
+  .rows { margin-top: 20px; }
+  .rows:empty { display: none; }
   /* These are added by the script, so they need :global */
   .rows :global(.dir + .dir) { margin-top: 12px; }
   .rows :global(.dir[data-answer='yeah']) { --tone: var(--good-yeah); }
@@ -279,107 +186,14 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .rows :global(.t) { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 14px; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rows :global(.dir-usual) { font-size: 12px; line-height: 1.4; color: var(--t3); }
 
-  .mta { min-height: 78px; margin-top: 8px; padding: 9px 13px 7px; border-radius: 12px; background: var(--mta); }
-  .mta-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.4; color: var(--mta-t); }
-  .mta-top h3 { font-size: inherit; font-weight: 600; }
-  #good-mta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-  #good-mta.cut { -webkit-line-clamp: 1; line-clamp: 1; }
-  #good-mta.open { display: block; overflow: visible; }
-  .more { position: relative; display: flex; align-items: center; gap: 10px; height: 20px; padding: 0; border: 0; background: none; color: var(--mta-t); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .more::after { content: ''; position: absolute; inset: -4px -12px -8px; }
-  .more[hidden] { display: none; }
-  .more path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .more[aria-expanded='true'] svg { transform: rotate(-90deg); }
-
-  .end { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--t3); }
-  .share { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 600; cursor: pointer; }
-  .share:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .share:disabled { opacity: .5; cursor: default; text-decoration: none; }
-
-  /* Hero variants (?hero=c, ?hero=d2): both columns share one grid so the picker can sit on either side */
-  .good:not([data-hero]) :is(.alt-sub, .stop, .ans) { display: none; }
-  .good[data-hero] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
-  .good[data-hero] :is(.hello, .result) { display: contents; }
-  .good[data-hero] :is(.sub:not(.alt-sub), .read, .by, .top, .pick-label, .main, .result > .rows, .mta, .end) { display: none; }
-  .good[data-hero='c'] .alt-sub[data-for='d2'], .good[data-hero='d2'] .alt-sub[data-for='c'] { display: none; }
-  .good[data-hero] h1 { grid-area: h; padding-top: 24px; }
-  .good[data-hero] .alt-sub { grid-area: sub; margin-top: 8px; }
-  .good[data-hero] .picker { grid-area: pick; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; max-width: 542px; margin-top: 32px; padding: 0; border: 0; }
-  .good[data-hero] .stop { grid-area: stop; justify-self: start; margin-top: 18px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); font-size: 15px; font-weight: 600; color: var(--t2); }
-  .good[data-hero] .stop[hidden] { display: none; }
-  .good[data-hero] .join-cta { grid-area: cta; justify-self: start; margin-top: 40px; }
-  .good[data-hero] .ans { grid-area: ans; position: relative; padding: 32px 34px; border-radius: 24px; border: 1px solid var(--line); background: var(--s1); box-shadow: var(--shadow); }
-  .ans-word { font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
-  .result:is([data-answer='idle'], [data-answer='loading']) .ans-word { color: var(--t3); }
-  .result:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
-  .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
-  .result[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
-  .ans-small { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--t3); }
-  .ans-small:empty { display: none; }
-  .ans-alert { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--mta); color: var(--mta-t); font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-  .ans-alert[hidden] { display: none; }
-  .ans .rows { margin-top: 20px; }
-  .ans .rows:empty { display: none; }
-  .ans-cta { margin-top: 28px; }
-  .ans-more { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--t3); }
-
-  .good[data-hero='d2'] { grid-template-areas: 'h ans' 'sub ans' 'pick ans' 'stop ans' '. ans'; grid-template-rows: auto auto auto auto 1fr; }
-  .good[data-hero='d2'] .join-cta { display: none; }
-  .good[data-hero='d2'] .ans { margin-top: 24px; }
-
-  .good[data-hero='c'] { grid-template-areas: 'h ans' 'sub ans' 'cta ans' '. ans' '. pick' '. stop'; grid-template-rows: auto auto auto 1fr auto auto; }
-  .good[data-hero='c'] :is(.ans-cta, .ans-more) { display: none; }
-  .good[data-hero='c'] .ans { margin-top: 24px; }
-  .good[data-hero='c'] .picker { margin-top: 24px; }
-  /* Speech-bubble tail, pointing left at the headline */
-  .good[data-hero='c'] .ans::before {
-    content: ''; position: absolute; left: -12px; top: 44px; width: 22px; height: 22px; transform: rotate(45deg);
-    background: var(--s1); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  }
-
   @media (max-width: 760px) {
-    .good[data-hero] { grid-template-columns: minmax(0, 1fr); }
-    .good[data-hero] h1 { padding-top: 0; }
-    .good[data-hero] .picker { gap: 8px; margin-top: 22px; }
-    .good[data-hero] .ans { padding: 24px 22px; }
+    .good { grid-template-columns: minmax(0, 1fr); }
+    h1 { padding-top: 0; }
+    .sub { margin-top: 4px; font-size: 18px; }
+    .picker { gap: 8px; margin-top: 22px; }
+    .ans { padding: 24px 22px; }
     .ans-word { font-size: 56px; }
     .ans-why { font-size: 17px; }
-    .good[data-hero='d2'] { grid-template-areas: 'h' 'sub' 'pick' 'stop' 'ans'; grid-template-rows: none; }
-    .good[data-hero='c'] { grid-template-areas: 'h' 'sub' 'ans' 'pick' 'stop' 'cta'; grid-template-rows: none; }
-    .good[data-hero='c'] .join-cta { display: inline-flex; margin-top: 28px; }
-    .good[data-hero='c'] .ans { margin-top: 28px; }
-    /* On one column the tail points up */
-    .good[data-hero='c'] .ans::before { left: 40px; top: -12px; border-bottom: 0; border-top: 1px solid var(--line); }
   }
-
-  @media (max-width: 1140px) {
-    .good { grid-template-columns: minmax(0, 1fr); }
-    .hello { padding-top: 0; }
-    .join-cta { margin-top: 28px; }
-  }
-  @media (max-width: 720px) {
-    .good { gap: 18px; }
-    .sub { margin-top: 4px; font-size: 18px; }
-    .read { margin-top: 10px; font-size: 15px; line-height: 1.45; }
-    /* The frame goes straight to the train check. "Join beta" stays in the header. */
-    .join-cta, .by { display: none; }
-
-    .result { grid-template-columns: minmax(0, 1fr); margin: 0 -8px; padding: 22px 19px 10px; }
-    .result .main, .result > .rows { grid-column: 1; }
-    .top h2 { font-size: 22px; }
-    .top span { font-size: 12px; }
-    .pick-label { font-size: 14px; }
-    .picker { grid-template-columns: repeat(7, 36px); justify-content: space-between; row-gap: 8px; }
-    .answer { height: 56px; font-size: 54px; }
-    .why { min-height: 2.75em; font-size: 15.5px; line-height: 1.35; }
-    .mta { min-height: 108px; padding: 11px 13px 9px; }
-    #good-mta { -webkit-line-clamp: 3; line-clamp: 3; font-size: 14px; }
-    #good-mta.cut { -webkit-line-clamp: 2; line-clamp: 2; }
-    .more { margin-top: 5px; }
-    .end { font-size: 12px; }
-    .share { font-size: 13px; }
-  }
-  @media (min-width: 520px) and (max-width: 720px) { .picker { grid-template-columns: repeat(10, 36px); } }
-  @media (max-width: 350px) { .top span { display: none; } }
-  @media (max-width: 350px) { h1 { font-size: 42px; } .picker { column-gap: 0; grid-template-columns: repeat(6, 36px); } }
+  @media (max-width: 350px) { h1 { font-size: 42px; } }
 </style>
