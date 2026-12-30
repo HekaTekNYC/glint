@@ -81,7 +81,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <strong>That's a lot of tries in a row.</strong><br />Your answers are still here. Wait a minute, then try again.
     </div>
 
-    <button type="submit" class="cta submit" id="submit">Join the beta waitlist</button>
+    <button type="submit" class="cta submit" id="submit">I want in</button>
     <p class="privacy">Free to join. Invitations roll out in small groups. Signing up does not guarantee a spot. <a href="/privacy">Privacy policy</a>.</p>
   </form>
 
@@ -199,6 +199,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     }
     sending = true;
     const btn = $('submit');
+    const label = btn.textContent;
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     btn.textContent = 'Joining the waitlist…';
@@ -243,7 +244,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       sending = false;
       btn.disabled = false;
       btn.removeAttribute('aria-busy');
-      btn.textContent = 'Join the beta waitlist';
+      btn.textContent = label;
     }
   });
 
