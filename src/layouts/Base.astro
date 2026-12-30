@@ -3,7 +3,6 @@ import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import IconPicker from '../components/IconPicker.astro';
 import { NAME } from '../data/site.mjs';
 
 const {
@@ -12,8 +11,6 @@ const {
   noindex = false,
 } = Astro.props;
 
-// The icon picker is for us only: localhost and Netlify previews, never the public site
-const review = import.meta.env.DEV || ['deploy-preview', 'branch-deploy'].includes(process.env.CONTEXT);
 const umamiSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -55,7 +52,7 @@ const shareImage = new URL('/share.png', Astro.site).href;
     <div class="wrap">
       <header class="site-header">
         <a href="/" class="brand" aria-label={`${NAME} home`}>
-          <span class="tile" aria-hidden="true">{NAME[0]}</span>
+          <img class="logo" src="/favicon.svg" width="37" height="37" alt="" />
           <span class="name">{NAME}</span>
           <span class="tag subtle">The NYC subway, with riders</span>
         </a>
@@ -64,7 +61,6 @@ const shareImage = new URL('/share.png', Astro.site).href;
           <a class="cta small" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">Join <span class="the">the </span>beta</a>
           <ThemeToggle />
         </div>
-        {review && <IconPicker />}
       </header>
       <slot />
       <Footer />
@@ -75,7 +71,7 @@ const shareImage = new URL('/share.png', Astro.site).href;
 <style>
   .site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
   .brand { display: flex; align-items: center; min-height: 44px; color: var(--t1); text-decoration: none; }
-  .tile { width: 37px; height: 37px; border-radius: 8px; background: var(--pri); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; }
+  .logo { flex: none; display: block; width: 37px; height: 37px; }
   .name { margin-left: 12px; font-weight: 700; font-size: 24px; letter-spacing: -0.01em; }
   .tag { margin-left: 12px; font-size: 14px; }
   .header-actions { display: flex; align-items: center; gap: 24px; }
@@ -87,7 +83,7 @@ const shareImage = new URL('/share.png', Astro.site).href;
     .check-link, .the { display: none; }
     .header-actions { gap: 8px; }
     .small { padding: 0 18px; }
-    .tile { width: 31px; height: 31px; font-size: 15px; }
+    .logo { width: 31px; height: 31px; }
     .name { margin-left: 10px; font-size: 20px; }
   }
 </style>
