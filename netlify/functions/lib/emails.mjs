@@ -8,7 +8,7 @@ const LINE_COLORS = {
   A: '#0039A6', C: '#0039A6', E: '#0039A6', SIR: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319',
   G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
 };
-const DARK_GLYPH = new Set(['L', 'N', 'Q', 'R', 'W']);
+const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,7 +18,7 @@ function bullet(id) {
   const bg = LINE_COLORS[id] || '#64748B';
   const fg = DARK_GLYPH.has(id) ? '#000000' : '#FFFFFF';
   const w = id === 'SIR' ? 36 : 24;
-  return `<span style="display:inline-block;min-width:${w}px;height:24px;line-height:24px;border-radius:12px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${id === 'SIR' ? 11 : 13}px;text-align:center;vertical-align:middle;margin-right:4px;">${esc(id)}</span>`;
+  return `<span style="display:inline-block;min-width:${w}px;height:24px;line-height:24px;border-radius:5px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${id === 'SIR' ? 11 : 13}px;text-align:center;vertical-align:middle;margin-right:4px;">${esc(id)}</span>`;
 }
 
 export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddress, siteUrl }) {
