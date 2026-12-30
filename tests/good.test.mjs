@@ -40,6 +40,27 @@ test('the card is about the worse direction and says how the other one is', () =
   assert.equal(a.heading, 'Uptown 4 at Grand Central');
   assert.deepEqual(a.other, { label: 'Downtown', ok: true });
 });
+test('both directions come back as rows, and the headline uses the better one', () => {
+  const a = ask('4', good4([3.2, 22.7, 26.3, 27.8]));
+  assert.equal(a.answer, 'no');
+  assert.equal(a.best.answer, 'yeah');
+  assert.equal(a.best.direction, 'Downtown');
+  assert.deepEqual(a.dirs.map((d) => [d.label, d.answer, d.usual]), [['Uptown', 'no', 8], ['Downtown', 'yeah', 8]]);
+  assert.deepEqual(a.dirs[0].times, [3, 23, 26, 28]);
+  assert.deepEqual(a.dirs[0].gaps, [[3, 23], [28, 90]]);
+  assert.deepEqual(a.dirs[1].times, [5, 13, 21, 29]);
+  assert.deepEqual(a.dirs[1].gaps, []);
+});
+test('a row lists every train in the next 30 minutes, at most 12', () => {
+  const a = ask('4', good4(Array.from({ length: 20 }, (_, i) => 1 + i * 2)));
+  assert.equal(a.dirs[0].times.length, 12);
+  assert.ok(a.dirs[1].times.every((t) => t <= 30));
+});
+test('the feed time is returned', () => assert.equal(ask('4', good4([4, 12]), [], NOW, NOW - 90).feedAt, NOW - 90));
+test('suspended makes every row a No', () => {
+  const a = ask('4', good4([4, 12, 20, 28, 36]), [{ routes: ['4'], type: 'Suspended', text: 'No [4] service' }]);
+  assert.deepEqual(a.dirs.map((d) => d.answer), ['no', 'no']);
+});
 test('Yeah: normal service', () => assert.equal(ask('4', good4([4, 12, 20, 28, 36])).answer, 'yeah'));
 test('a long wait for the very next train counts', () => assert.match(ask('4', good4([19, 27, 35])).why, /next one is 19 minutes away/));
 test('no trains listed when there should be some is a No', () => assert.equal(ask('4', at(NOW, '4', '631N', [4, 12, 20, 28])).answer, 'no'));
