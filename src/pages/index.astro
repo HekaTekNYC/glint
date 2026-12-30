@@ -10,7 +10,7 @@ import { NAME } from '../data/site.mjs';
     <YouGood />
 
     <section class="app" aria-labelledby="app-h">
-      <h2 id="app-h">The subway runs on data. <span>New York runs on people.</span></h2>
+      <h2 id="app-h">Is your train about to ruin your morning? <span>Ask the people already on it.</span></h2>
       <p class="lead">MTA information and rider reports, together when you need them.</p>
       <div class="reel">
       <div class="shots" id="shots" role="group" aria-label={`Three screens from the ${NAME} app`} tabindex="0">
@@ -49,9 +49,9 @@ import { NAME } from '../data/site.mjs';
 
     <section id="join" class="card join" aria-labelledby="join-h">
       <div class="invite">
-        <h2 id="join-h">The First <b>100</b> <span>New Yorkers</span></h2>
-        <p>Try {NAME} before its public launch and help shape what it becomes. We’re starting with 100 New Yorkers and adding more from there.</p>
-        <p>We group testers by line, so rank the ones you ride most.</p>
+        <h2 id="join-h">New York, you’re up. <span>Become a Founding Rider.</span></h2>
+        <p>We want real riders telling us what sucks, what works, and what needs to change.</p>
+        <p>Help us build a subway app worth using.</p>
       </div>
       <WaitlistForm />
     </section>
@@ -122,7 +122,6 @@ import { NAME } from '../data/site.mjs';
   .join { display: grid; grid-template-columns: minmax(0, 438fr) minmax(0, 678fr); gap: 50px; margin-top: 44px; padding: 25px 48px 25px 25px; scroll-margin-top: 20px; }
   .invite { padding: 27px; border-radius: 18px; background: var(--panel); }
   .invite h2 { font-size: 36px; line-height: 1.3; }
-  .invite b { display: block; margin: 6px 0 0 -4px; font-size: 108px; line-height: 1; letter-spacing: -0.03em; font-weight: 700; color: var(--acc); }
   .invite h2 span { font-size: 20px; line-height: 1.4; letter-spacing: 0; }
   .invite p { margin-top: 26px; max-width: 372px; font-size: 17px; line-height: 1.47; color: var(--t2); text-wrap: pretty; }
   .invite p + p { margin-top: 16px; }
@@ -169,7 +168,6 @@ import { NAME } from '../data/site.mjs';
     .join { gap: 24px; margin-top: 52px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
     .invite { padding: 0; border-radius: 0; background: none; }
     .invite h2 { font-size: 36px; line-height: 1.2; }
-    .invite b { display: inline; margin: 0; font-size: 1em; line-height: inherit; letter-spacing: inherit; color: inherit; }
     .invite b::after { content: '.'; }
     .invite h2 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .invite p { margin-top: 16px; font-size: 15px; }

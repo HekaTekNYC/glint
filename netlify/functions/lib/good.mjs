@@ -5,6 +5,10 @@ import { LINES, HOLIDAYS } from './good-data.mjs';
 const STALE_SEC = 180;      // older than this and we say we can't tell
 const LOOK_AHEAD_MIN = 90;
 const GAP_STARTS_BY_MIN = 30; // only judge waits that affect someone leaving soon
+const ROW_MIN = 30;         // each direction's row covers the next half hour
+const ROW_MAX_TRAINS = 12;
+const SLOW_GAP = 1.5;       // a wait this many times the usual one is drawn as a gap
+const WORDS = ['yeah', 'kinda', 'no'];
 
 // ---- Protobuf reader: just enough for GTFS-realtime ----
 function fields(b) {
@@ -144,26 +148,23 @@ function otherTrain(lineId, check, trips, now) {
   return at === undefined ? null : { id, at: Math.round(at) };
 }
 
-/** The answer the page shows. Returns { ok: false } when the live data can't be trusted. */
-export function answer(lineId, feed, alerts, now) {
-  const line = LINES[lineId];
-  if (!line || now - feed.madeAt > STALE_SEC) return { ok: false };
+/** One direction's row: trains in the next half hour, and the waits that run long as [from, to] minutes */
+function row(c, suspended) {
+  const gaps = c.usual === null ? [] : [0, ...c.times].flatMap((from, i, all) => {
+    const to = all[i + 1] ?? LOOK_AHEAD_MIN;
+    return from < ROW_MIN && to - from > SLOW_GAP * c.usual ? [[Math.round(from), Math.round(to)]] : [];
+  });
+  return {
+    label: c.dir.label,
+    answer: WORDS[suspended ? 2 : c.level],
+    times: c.times.filter((t) => t <= ROW_MIN).slice(0, ROW_MAX_TRAINS).map(Math.round),
+    gaps,
+    usual: c.usual === null ? null : Math.round(c.usual),
+  };
+}
 
-  const place = line.stops.find((s) => s.dirs.some((d) => usualMinutes(d, now) !== null)) || line.stops[0];
-  const checks = place.dirs.map((d) => checkDirection(d, line.ids, feed.trips, now)).filter((c) => c.usual !== null || c.times.length);
-  // null = we couldn't get the alerts. That must never read as "the MTA says nothing".
-  const mine = alerts && alerts.filter((a) => a.routes.some((r) => line.ids.includes(r)) && !/station notice/i.test(a.type));
-  const live = mine ? mine.filter(REAL_TIME) : [];
-  const mta = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a), ...(a.details && { details: a.details }) }));
-  const base = { ok: true, line: lineId, mta, checkedAt: now };
-
-  if (!checks.length) {
-    return { ...base, answer: 'off', heading: `${lineId === 'S' ? '42 St Shuttle' : `${lineId} train`}`, why: "It isn't scheduled right now.", todo: 'Pick another line.' };
-  }
-
-  // The card is about one direction: the worse one
-  const c = checks.reduce((a, b) => (b.level > a.level ? b : a));
-  const other = checks.find((x) => x !== c);
+/** The answer and its explanation for one direction */
+function verdict(lineId, c, live, trips, now) {
   const at = c.times.map(Math.round);
   const suspended = live.some((a) => /^(suspended|no .*service)/i.test(a.type));
   const delayed = live.some((a) => /delay|suspend|slow|reduced/i.test(a.type) || /delay/i.test(a.text));
@@ -176,7 +177,7 @@ export function answer(lineId, feed, alerts, now) {
     else if (i < 0) { why = `The next one is ${mins(at[0])} away.`; todo = 'Give yourself extra time.'; }
     else if (i === 0) { why = `${at[1] - at[0]}-minute gap after the next train.`; todo = `Try to catch the one in ${mins(at[0])}.`; }
     else { why = `Fine for the next ${mins(at[i])}. Then you wait ${mins(at[i + 1] - at[i])}.`; todo = `Catch one in the next ${mins(at[i])}.`; }
-    const swap = otherTrain(lineId, c, feed.trips, now);
+    const swap = otherTrain(lineId, c, trips, now);
     if (swap) { todo = `If it goes your way, take the ${swap.id} from the same platform. One is ${mins(swap.at)} away.`; instead = true; }
   } else if (delayed) { level = 1; why = 'The MTA says delays, but trains here look close to normal.'; todo = 'Read the alert above to see if it affects your part of the line.'; }
   else {
@@ -184,11 +185,38 @@ export function answer(lineId, feed, alerts, now) {
     why = every ? `A train about every ${mins(every)}. Go.` : 'Running like normal. Go.';
     todo = 'Take it. This one is working.';
   }
+  return { level, why, todo, instead, suspended };
+}
+
+/** The answer the page shows. Returns { ok: false } when the live data can't be trusted. */
+export function answer(lineId, feed, alerts, now) {
+  const line = LINES[lineId];
+  if (!line || now - feed.madeAt > STALE_SEC) return { ok: false };
+
+  const place = line.stops.find((s) => s.dirs.some((d) => usualMinutes(d, now) !== null)) || line.stops[0];
+  const checks = place.dirs.map((d) => checkDirection(d, line.ids, feed.trips, now)).filter((c) => c.usual !== null || c.times.length);
+  // null = we couldn't get the alerts. That must never read as "the MTA says nothing".
+  const mine = alerts && alerts.filter((a) => a.routes.some((r) => line.ids.includes(r)) && !/station notice/i.test(a.type));
+  const live = mine ? mine.filter(REAL_TIME) : [];
+  const mta = mine && (live.length ? live : mine).slice(0, 2).map((a) => ({ text: a.text, planned: !REAL_TIME(a), ...(a.details && { details: a.details }) }));
+  const base = { ok: true, line: lineId, mta, checkedAt: now, feedAt: feed.madeAt };
+
+  if (!checks.length) {
+    return { ...base, answer: 'off', heading: `${lineId === 'S' ? '42 St Shuttle' : `${lineId} train`}`, why: "It isn't scheduled right now.", todo: 'Pick another line.' };
+  }
+
+  // The top-level answer is the worse direction. `best` is the better one, for the headline.
+  const c = checks.reduce((a, b) => (b.level > a.level ? b : a));
+  const good = checks.reduce((a, b) => (b.level < a.level ? b : a));
+  const other = checks.find((x) => x !== c);
+  const at = c.times.map(Math.round);
+  const { level, why, todo, instead, suspended } = verdict(lineId, c, live, feed.trips, now);
+  const b = verdict(lineId, good, live, feed.trips, now);
 
   const shown = c.worst ? Math.max(5, c.worst.from + 2) : 6;
   return {
     ...base,
-    answer: ['yeah', 'kinda', 'no'][level],
+    answer: WORDS[level],
     heading: heading(lineId, c.dir, place.name),
     station: place.name,
     direction: c.dir.label,
@@ -198,5 +226,8 @@ export function answer(lineId, feed, alerts, now) {
     gaps: c.gaps.map((g) => g.from).filter((from) => from + 1 < shown),
     usual: c.usual === null ? null : Math.round(c.usual),
     other: other ? { label: other.dir.label, ok: other.level === 0 } : null,
+    best: { answer: WORDS[b.level], heading: heading(lineId, good.dir, place.name), direction: good.dir.label, why: b.why, todo: b.todo, instead: b.instead },
+    rowMin: ROW_MIN,
+    dirs: checks.map((x) => row(x, suspended)),
   };
 }
