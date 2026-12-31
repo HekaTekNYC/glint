@@ -7,6 +7,7 @@ import { waitlistConfirmation } from './lib/emails.mjs';
 
 const LINES = new Set(['1','2','3','4','5','6','7','A','B','C','D','E','F','G','J','L','M','N','Q','R','S','W','Z','SIR','other']);
 const TIMES = new Set(['am', 'pm', 'mid', 'late', 'wk', 'var']);
+const OFTEN = new Set(['daily', 'most', 'some', 'less']);
 const SOURCES = new Set(['reddit', 'instagram', 'tiktok', 'friend', 'community', 'search', 'other']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,6 +30,7 @@ function validate(b) {
   const utm = b.utm && typeof b.utm === 'object' ? b.utm : {};
   return {
     email, os: b.os, lines, times, source,
+    often: OFTEN.has(b.often) ? b.often : null,
     news: b.news === true,
     ref: clean(b.ref, 12),
     utm_source: clean(utm.utm_source), utm_medium: clean(utm.utm_medium), utm_campaign: clean(utm.utm_campaign),
@@ -62,7 +64,13 @@ async function insert(d) {
       ride_times: d.times, source: d.source, news_opt_in: d.news, ref_code: newRefCode(),
       referred_by: d.ref, utm_source: d.utm_source, utm_medium: d.utm_medium, utm_campaign: d.utm_campaign,
     };
-    const res = await db('waitlist', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+    const save = (r) => db('waitlist', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(r) });
+    let res = await save(d.often ? { ...row, ride_frequency: d.often } : row);
+    // If the database can't take the ride_frequency answer yet, save everything else rather than lose the sign-up
+    if (res.status === 400 && d.often) {
+      console.error('ride_frequency was not saved: run the ride_frequency migrations');
+      res = await save(row);
+    }
     if (res.ok) return (await res.json())[0];
     if (res.status === 409) {
       // Same email arrived at the same moment, or a ref code clash: check which.
@@ -77,8 +85,8 @@ async function insert(d) {
 
 async function sendConfirmation(row, d, shareUrl) {
   if (!env('RESEND_API_KEY') || !env('EMAIL_FROM')) return false;
-  const { subject, html, text } = waitlistConfirmation({
-    lines: d.lines, times: d.times, os: d.os, shareUrl,
+  const { subject, html, text, attachments } = waitlistConfirmation({
+    lines: d.lines, often: d.often, times: d.times, os: d.os, shareUrl,
     mailingAddress: env('MAILING_ADDRESS'), siteUrl: env('SITE_URL'),
   });
   const res = await fetch('https://api.resend.com/emails', {
@@ -92,7 +100,7 @@ async function sendConfirmation(row, d, shareUrl) {
       from: env('EMAIL_FROM'),
       to: [d.email],
       reply_to: env('EMAIL_REPLY_TO') || undefined,
-      subject, html, text,
+      subject, html, text, attachments,
       tags: [{ name: 'type', value: 'waitlist_confirmation' }],
     }),
   });
@@ -103,6 +111,13 @@ async function sendConfirmation(row, d, shareUrl) {
   await db(`waitlist?id=eq.${row.id}`, { method: 'PATCH', body: JSON.stringify({ confirmation_sent_at: new Date().toISOString() }) });
   return true;
 }
+
+// Stops a script from filling the list or mailing strangers. Netlify answers 429 over the limit.
+// Netlify only applies the limit when the path is set here, so /api/join has no redirect in netlify.toml.
+export const config = {
+  path: '/api/join',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
 
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
@@ -128,13 +143,14 @@ export default async (req) => {
 
   try {
     let row = await findByEmail(d.email);
-    const existed = !!row;
     if (!row) row = await insert(d);
     const shareUrl = `${site}/?ref=${row.ref_code}`;
-    if (!existed && !row.existed && !row.confirmation_sent_at) {
-      try { await sendConfirmation(row, d, shareUrl); } catch (e) { console.error('email error', e.message); }
+    // Sent once per person. Someone whose first email failed gets it when they sign up again.
+    let emailFailed = false;
+    if (!row.existed && !row.confirmation_sent_at) {
+      try { emailFailed = !(await sendConfirmation(row, d, shareUrl)); } catch (e) { emailFailed = true; console.error('email error', e.message); }
     }
-    return json(200, { ok: true, shareUrl });
+    return json(200, { ok: true, shareUrl, emailFailed });
   } catch (e) {
     console.error('join error', e.message);
     return json(500, { error: 'server' });

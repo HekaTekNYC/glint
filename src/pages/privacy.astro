@@ -1,15 +1,67 @@
 ---
-// DRAFT: launch blocker. Replace with the final text before the site goes public.
-import Base from '../layouts/Base.astro';
+import Legal from '../layouts/Legal.astro';
+import Contact from '../components/Contact.astro';
+import { NAME } from '../data/site.mjs';
 ---
-<Base title="Privacy policy · Glint" noindex={true}>
-  <main class="legal">
-    <h1>Privacy policy</h1>
-    <p class="muted">This page is being finalized and will be published before the Glint waitlist opens.</p>
-  </main>
-</Base>
+<Legal heading="Privacy policy">
+  <p>This policy covers this website and the {NAME} beta waitlist. The site is run by Hekatek LLC. The app will have its own policy, and we'll share it before you install anything.</p>
 
-<style>
-  .legal { display: flex; flex-direction: column; gap: 16px; max-width: 720px; min-height: 40vh; }
-  .legal h1 { font-size: 40px; }
-</style>
+  <h2>What you give us</h2>
+  <p>When you join the waitlist, we save:</p>
+  <ul>
+    <li><strong>Your email address</strong></li>
+    <li><strong>Your phone type,</strong> iPhone or Android</li>
+    <li><strong>The lines you ride,</strong> up to three, in the order you ranked them</li>
+    <li><strong>How often you ride</strong></li>
+    <li><strong>When you ride and how you heard about us,</strong> if you tell us</li>
+    <li><strong>Whether you want news,</strong> which is off unless you turn it on</li>
+    <li><strong>How you got here:</strong> the campaign tag in the link you followed, and the code of the person who shared it, if there was one</li>
+  </ul>
+  <p>We also save the date you signed up, and where you are in the beta.</p>
+
+  <p>If you write to us, we keep your message so we can answer it and make the app better.</p>
+
+  <h2>What we do with it</h2>
+  <ul>
+    <li>Run the waitlist and send you a confirmation</li>
+    <li>Group riders with similar commutes for testing</li>
+    <li>Email you if you're picked</li>
+    <li>Send news, only if you asked for it</li>
+  </ul>
+  <p>We may email you if something about the list changes, like the app's name.</p>
+  <p>We don't sell your personal data, and we don't use it for ads.</p>
+
+  <h2>Checking a train</h2>
+  <p>You don't need to sign up to use the "You good?" train check. When you pick a line, our server looks it up and sends back an answer. We don't ask for your location, and we don't save your answer with your name or email.</p>
+
+  <h2>Who helps us run it</h2>
+  <p>These companies handle data for us so the site works:</p>
+  <ul>
+    <li><strong>Netlify</strong> hosts the site. Like any web host, it sees your IP address when you visit. It also uses it to stop people from sending the form over and over.</li>
+    <li><strong>Supabase</strong> stores the waitlist.</li>
+    <li><strong>Resend</strong> sends our emails.</li>
+    <li><strong>Hostinger</strong> hosts our email inbox, so it stores messages you send us.</li>
+    <li><strong>Umami</strong> counts visits, button clicks and sign-ups. With each sign-up it gets your phone type, how many lines you picked, whether you told us when you ride, how you heard about us and whether you want news. It never gets your email address or which lines you ride, and it doesn't use cookies.</li>
+  </ul>
+  <p>Our hosting providers keep standard request logs, which include IP addresses, for a short time.</p>
+  <p>We may also share information if the law requires it.</p>
+
+  <h2>What stays on your device</h2>
+  <p>If you switch between light and dark, your browser remembers the choice. We don't use cookies to track you.</p>
+
+  <h2>How long we keep it</h2>
+  <p>We keep your sign-up until the beta ends, or until you ask us to delete it. After that, we delete it within 30 days.</p>
+  <p>If you asked for news, we keep your email until you unsubscribe.</p>
+
+  <h2>How we protect it</h2>
+  <p>Only the two of us can access the waitlist, and it's stored with access controls and encryption in transit.</p>
+
+  <h2>Your choices</h2>
+  <p>You can ask to see, fix or delete what we have, or leave the waitlist, at any time. Reach us through <Contact />.</p>
+
+  <h2>Kids</h2>
+  <p>The waitlist isn't for children under 13. If a child signed up, tell us and we'll delete it.</p>
+
+  <h2>Changes</h2>
+  <p>If we change this policy, we'll update the date at the top. If the change is a big one, we'll email everyone on the waitlist first.</p>
+</Legal>

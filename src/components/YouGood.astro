@@ -1,0 +1,273 @@
+---
+import { LINES, LINE_ORDER, lineName } from '../data/content.js';
+import LineTile from './LineTile.astro';
+const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
+---
+<section class="good" id="check" data-answer="idle" aria-busy="false" aria-labelledby="good-h">
+  <div class="ask">
+    <h1 id="good-h">You good?</h1>
+    <p class="sub">Glint is a new NYC subway app with live trains, MTA alerts and reports from other riders.</p>
+    <p class="lab" id="pick-label">Which train are we blaming today?</p>
+    <div class="picker" role="group" aria-labelledby="pick-label">
+      {lines.map((l) => (
+        <button type="button" class="pick" data-line={l.id} data-color={l.color} aria-pressed="false" aria-label={lineName(l)}><LineTile id={l.id} /></button>
+      ))}
+    </div>
+  </div>
+
+  <div class="card ans">
+    <p class="ans-word swap" id="ans-word">…</p>
+    <p class="ans-why swap" id="ans-why">Checking live trains.</p>
+    <p class="tip swap" id="ans-tip" hidden></p>
+    <p class="stale" id="ans-stale" hidden>Train times may not be real time.</p>
+    <p class="at swap"><span class="at-t" id="at-tile"><img src="/lines/line-6.svg" alt="" /></span><span id="good-stop">6 train</span></p>
+    <div class="rows swap" id="good-rows"></div>
+    <div class="foot swap" id="ans-foot" hidden>
+      <p class="pill" id="ans-note"></p>
+      <div class="mta" id="ans-mta" hidden>
+        <button type="button" id="ans-open" aria-expanded="false" aria-controls="ans-drop"><span id="ans-open-text"></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg></button>
+        <div class="drop" id="ans-drop" hidden><div class="ans-alert" id="ans-alert" role="region" aria-label="MTA alerts" tabindex="0"></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="visually-hidden" role="status" id="good-live"></p>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const box = $('check');
+  const picks = [...document.querySelectorAll('.pick')];
+  const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'Nope.', off: 'Not running.' };
+  const REFRESH_MS = 30000, KEEP_MS = 20000, STALE_SEC = 60, LABEL_GAP_MIN = matchMedia('(max-width: 380px)').matches ? 6 : 3;
+  const recent = new Map();
+  let line = null, timer, request = 0, shownFor = null;
+
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+
+  /** One row per direction: its answer, and a strip of the next half hour with long waits dashed */
+  function drawRows(a) {
+    const span = a?.rowMin;
+    const pos = (m) => `${(Math.min(m, span) / span * 100).toFixed(2)}%`;
+    $('good-rows').replaceChildren(...(a?.dirs ?? []).map((d) => {
+      const row = el('div', 'dir');
+      row.dataset.answer = d.answer;
+      const top = el('p', 'dir-top');
+      top.append(el('span', 'dir-label', d.label), el('span', 'dir-word', WORDS[d.answer]));
+      const strip = el('div', 'strip'), rail = el('div', 'rail');
+      strip.setAttribute('role', 'img');
+      strip.setAttribute('aria-label', d.times.length ? `${d.label} trains in ${d.times.join(', ')} minutes` : `No ${d.label} trains in the next ${span} minutes`);
+      const gaps = d.gaps.filter(([from]) => from < span);
+      gaps.forEach(([from, to]) => rail.append(Object.assign(el('span', 'gap'), { style: `left:${pos(from)};width:calc(${pos(to)} - ${pos(from)})` })));
+      let last = -LABEL_GAP_MIN;
+      d.times.forEach((m) => {
+        const dot = Object.assign(el('span', 'dot'), { style: `left:${pos(m)}` });
+        if (m - last >= LABEL_GAP_MIN) { dot.append(el('span', 't', m === 0 ? 'now' : String(m))); last = m; }
+        rail.append(dot);
+      });
+      strip.append(el('span', 'edge', 'Now'), rail, el('span', 'edge', `${span} min`));
+      row.append(top, strip);
+      if (gaps.length && d.usual) row.append(el('p', 'dir-usual', `Usually every ${d.usual} min`));
+      return row;
+    }));
+  }
+
+  function openAlert(open) {
+    $('ans-mta').dataset.open = String(open);
+    $('ans-open').setAttribute('aria-expanded', String(open));
+    $('ans-drop').hidden = !open;
+    if (open) $('ans-alert').scrollTop = 0;
+  }
+  $('ans-open').addEventListener('click', () => openAlert($('ans-drop').hidden));
+  // A click anywhere else closes it. Links that jump down the page don't, or the page would shrink mid-scroll and miss the spot.
+  document.addEventListener('click', (e) => {
+    if (!$('ans-drop').hidden && !$('ans-mta').contains(e.target) && !e.target.closest('a[href*="#"]')) openAlert(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('ans-drop').hidden) return;
+    openAlert(false);
+    $('ans-open').focus();
+  });
+
+  /** The words at the top of the card. When one direction is worse than the other, they name both, so nobody trusts the wrong one. */
+  function headline(a) {
+    const best = a.best ?? a, both = Boolean(a.other), lower = (t) => (/^(No|[A-Z][a-z]+) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+    const inDir = (dir, why) => (both && !why.startsWith('The MTA') ? `${dir}: ${lower(why)}` : why);
+    if (best.answer !== a.answer) {
+      const say = (x) => `${x.direction}: ${WORDS[x.answer].toLowerCase()}`;
+      return { answer: 'kinda', word: 'Depends.', why: `${say(best)} ${say(a)}`, tip: `${inDir(a.direction, a.why)} ${a.todo}` };
+    }
+    if (best.answer === 'yeah') return { answer: 'yeah', word: WORDS.yeah, why: best.why, tip: '' };
+    return { answer: best.answer, word: WORDS[best.answer], why: inDir(best.direction, best.why), tip: best.todo };
+  }
+
+  /** Swaps everything in the card at once */
+  function show(id, a) {
+    const ok = Boolean(a), top = ok && headline(a);
+    const pick = picks.find((p) => p.dataset.line === id);
+    box.style.setProperty('--line-color', pick.dataset.color);
+    box.dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(id));
+    box.dataset.answer = ok ? top.answer : 'unknown';
+    $('ans-word').textContent = ok ? top.word : "Can't tell.";
+    $('ans-why').textContent = ok ? top.why : "The live train data isn't loading right now.";
+    $('ans-tip').textContent = ok ? top.tip : "We'll keep trying every 30 seconds.";
+    $('ans-tip').hidden = !$('ans-tip').textContent;
+    $('ans-stale').hidden = !(ok && a.feedAt && Date.now() / 1000 - a.feedAt > STALE_SEC);
+
+    const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    // The pill opens the MTA's own words. With nothing to read it's plain text, with no arrow.
+    const mta = a?.mta ?? [], live = mta.filter((m) => !m.planned).length;
+    const count = ok && (a.mta === null ? "Couldn't load MTA alerts" : live ? `${live} MTA alert${live > 1 ? 's' : ''}` : mta.length ? 'MTA planned work' : 'No MTA alerts');
+    $('ans-foot').hidden = !ok;
+    $('ans-note').textContent = $('ans-open-text').textContent = ok ? `${count} · checked ${clock}` : '';
+    $('ans-note').hidden = mta.length > 0;
+    $('ans-mta').hidden = !mta.length;
+    if (!mta.length || id !== shownFor) openAlert(false);
+    shownFor = id;
+    $('ans-alert').replaceChildren(...mta.flatMap((m) => [
+      el('p', 'head', (a.mtaAway ? 'Opposite direction. ' : '') + (m.planned ? 'Planned work: ' : '') + m.text),
+      ...(m.details ?? '').replaceAll(' accessibility icon', '').split('\n').filter(Boolean).map((t) => el('p', 'more', t)),
+    ]));
+    drawRows(a);
+
+    const stop = $('good-stop');
+    $('at-tile').replaceChildren(Object.assign(new Image(), { src: `/lines/line-${id.toLowerCase()}.svg`, alt: '' }));
+    stop.textContent = `${pick.getAttribute('aria-label')}${a?.station ? ` at ${a.station}` : ''}`;
+    box.setAttribute('aria-busy', 'false');
+  }
+
+  async function check(picked) {
+    const mine = ++request, id = line, kept = recent.get(id);
+    let a = null;
+    if (picked && kept && Date.now() - kept.at < KEEP_MS) a = kept.a;
+    else {
+      if (picked) box.setAttribute('aria-busy', 'true'); // the old answer stays, dimmed, until the new one is ready
+      try {
+        const res = await fetch(`/api/good?line=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(12000) });
+        if (res.ok) a = await res.json();
+      } catch {}
+      if (!a?.ok) a = null;
+      if (a) recent.set(id, { a, at: Date.now() });
+    }
+    if (mine !== request) return; // they've already picked another train
+    show(id, a);
+    if (picked) {
+      $('good-live').textContent = `${$('good-stop').textContent}. ${$('ans-word').textContent} ${$('ans-why').textContent} ${$('ans-tip').textContent}`.trim();
+      // Only the answer is counted. The line someone rides is not sent to analytics.
+      window.umami?.track('you_good_checked', { answer: a ? a.answer : 'unknown' });
+    }
+  }
+
+  function choose(id, picked = true) {
+    line = id;
+    picks.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.line === id)));
+    check(picked);
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.hidden) check(false); }, REFRESH_MS);
+  }
+  picks.forEach((p) => p.addEventListener('click', () => {
+    history.replaceState(null, '', `?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), line: p.dataset.line })}${location.hash}`);
+    choose(p.dataset.line);
+  }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && line) check(false); });
+
+  // A shared link opens straight to that train. Otherwise the 6 is already checked, as an example. It isn't counted as a check.
+  const start = new URLSearchParams(location.search).get('line');
+  if (picks.some((p) => p.dataset.line === start)) choose(start);
+  else choose('6', false);
+</script>
+
+<style>
+  .good { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; scroll-margin-top: 20px; }
+  h1 { padding-top: 24px; white-space: nowrap; }
+  .sub { margin-top: 14px; max-width: 500px; font-size: 21px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
+  .lab { margin-top: 56px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+  .at { display: flex; align-items: center; gap: 10px; margin-top: 36px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+  .at-t, .at-t :global(img) { display: block; flex: none; width: 28px; height: 28px; }
+  .foot { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--line); }
+  .foot[hidden] { display: none; }
+
+  .picker { display: flex; flex-wrap: wrap; gap: 10px; max-width: 542px; margin-top: 12px; }
+  .pick { position: relative; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .18s ease; }
+  .pick:hover { transform: translateY(-2px); }
+  .pick:active { transform: scale(.92); }
+  .pick::after { content: ''; position: absolute; inset: -4px; } /* 44px to tap */
+
+  .good[data-answer='yeah'] { --tone: var(--good-yeah); }
+  .good[data-answer='kinda'] { --tone: var(--good-kinda); }
+  .good[data-answer='no'] { --tone: var(--good-no); }
+  /* The rows are drawn in the train's own color. The MTA's dark blue is lost on the dark card, so it's brighter there. */
+  .good { --train: var(--line-color); }
+  .good[data-blue='true'] { --train: var(--good-blue); }
+  .swap { transition: opacity .16s ease; }
+  .good[aria-busy='true'] .swap { opacity: .45; }
+
+  .ans { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-height: 477px; margin-top: 24px; padding: 32px 34px; } /* keeps its place while an answer loads */
+  .ans-word { font-size: min(72px, 22cqi); line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
+  .good[data-answer='idle'] .ans-word { color: var(--t3); }
+  .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: min(48px, 16cqi); } /* cqi: the word shrinks to fit a narrow card */
+  .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
+  .good[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
+  .tip { margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
+  .tip[hidden] { display: none; }
+  .stale { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--t3); }
+  .stale[hidden] { display: none; }
+  /* The app's blue MTA pill */
+  .pill, .mta { border: 1px solid var(--pill-b); border-radius: 16px; background: var(--pill); color: var(--mta-t); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill { width: fit-content; padding: 5px 12px; }
+  .pill[hidden], .mta[hidden] { display: none; }
+  /* With an alert to read, the pill opens: it stretches across the card, then the text drops down out of it. Closing runs the other way. */
+  .mta { width: fit-content; transition: width .5s var(--glide) .36s; }
+  .mta[data-open='true'] { width: 100%; transition-delay: 0s; }
+  .mta button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 12px; border: 0; border-radius: 15px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: padding .5s var(--glide) .36s; }
+  .mta[data-open='true'] button { padding: 10px 16px; transition-delay: 0s; }
+  .mta button::after { content: ''; position: absolute; inset: -7px; } /* 44px to tap */
+  .mta[data-open='true'] button::after { inset: -4px 0 0; }
+  .mta svg { flex: none; transition: transform .6s var(--glide); }
+  .mta[data-open='true'] svg { transform: rotate(180deg); }
+  /* The drop slides to the height of the text, which stops at 200px and scrolls. Its text doesn't count toward the closed pill's width. */
+  .drop { contain: inline-size; height: auto; overflow: clip; border-radius: 0 0 15px 15px; transition: height .6s var(--glide) .3s, opacity .45s ease .42s, display .9s allow-discrete; }
+  .drop[hidden] { display: none; height: 0; opacity: 0; transition: height .5s var(--glide), opacity .3s ease, display .5s allow-discrete; }
+  @starting-style { .drop:not([hidden]) { height: 0; opacity: 0; } }
+  .ans-alert { box-sizing: border-box; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 16px 14px; font-size: 15px; line-height: 1.45; font-weight: 400; font-variant-numeric: normal; overflow-wrap: anywhere; }
+  .ans-alert:focus-visible { outline-offset: -3px; }
+  .ans-alert::-webkit-scrollbar { width: 12px; }
+  .ans-alert::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--pill-b) content-box; }
+  .ans-alert::-webkit-scrollbar-track { margin: 6px 0; }
+  .ans-alert :global(.head) { font-weight: 600; }
+  .ans-alert :global(.more) { margin-top: 7px; font-size: 14px; }
+  .ans-alert :global(p + .head) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--pill-b); }
+
+  /* Two direction rows. The dashed parts are waits longer than 1.5 times the usual one. */
+  .rows { margin: 20px 0 22px; }
+  .rows:empty { display: none; }
+  /* These are added by the script, so they need :global */
+  .rows :global(.dir + .dir) { margin-top: 12px; }
+  .rows :global(.dir[data-answer='yeah']) { --tone: var(--good-yeah); }
+  .rows :global(.dir[data-answer='kinda']) { --tone: var(--good-kinda); }
+  .rows :global(.dir[data-answer='no']) { --tone: var(--good-no); }
+  .rows :global(.dir-top) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.4; }
+  .rows :global(.dir-label) { font-weight: 600; color: var(--t2); }
+  .rows :global(.dir-word) { font-size: 19px; line-height: 21px; font-weight: 700; color: var(--tone); } /* 19px bold is the smallest size these colors read well at on white */
+  .rows :global(.strip) { display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; }
+  .rows :global(.edge) { flex: none; font-size: 14px; line-height: 16px; color: var(--t3); }
+  .rows :global(.rail) { position: relative; flex: 1; height: 32px; margin-top: 6px; }
+  .rows :global(.rail)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--train); }
+  .rows :global(.gap) { position: absolute; top: -1px; height: 5px; background: repeating-linear-gradient(90deg, var(--t3) 0 5px, transparent 5px 9px) center / 100% 2px no-repeat, var(--s1); }
+  .rows :global(.dot) { position: absolute; top: -3.5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--train); box-shadow: 0 0 0 2px var(--s1); }
+  .rows :global(.t) { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 14px; line-height: 16px; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows :global(.dir-usual) { font-size: 14px; line-height: 1.4; color: var(--t3); }
+
+  @media (max-width: 760px) {
+    .good { grid-template-columns: minmax(0, 1fr); }
+    h1 { padding-top: 0; }
+    .sub { margin-top: 6px; font-size: 17px; }
+    .lab { margin-top: 32px; font-size: 16px; }
+    .picker { gap: 8px; margin-top: 10px; }
+    .ans { min-height: 434px; padding: 24px 22px; }
+    .at { margin-top: 30px; }
+    .ans-word { font-size: min(56px, 22cqi); }
+    .ans-why { font-size: 17px; }
+  }
+  @media (min-width: 761px) and (max-width: 1080px) { h1 { font-size: clamp(62px, 8.1vw, 88px); } .good { gap: 0 36px; } }
+  @media (max-width: 350px) { h1 { font-size: 42px; } }
+</style>

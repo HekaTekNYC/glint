@@ -1,0 +1,7 @@
+---
+/** A subway line's tile, plus the ringed version shown while its button is pressed */
+interface Props { id: string }
+const file = `line-${Astro.props.id.toLowerCase()}.svg`;
+---
+<img class="line-tile" src={`/lines/${file}`} alt="" width="100" height="100" />
+<img class="line-tile line-tile-on" src={`/lines/selected/${file}`} alt="" width="120" height="120" />

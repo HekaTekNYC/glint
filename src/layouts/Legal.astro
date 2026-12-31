@@ -1,0 +1,22 @@
+---
+import Base from './Base.astro';
+import { NAME, LEGAL_APPROVED, LEGAL_UPDATED } from '../data/site.mjs';
+const { heading, dated = true } = Astro.props;
+---
+<Base title={`${heading} · ${NAME}`} noindex={!LEGAL_APPROVED}>
+  <main class="legal">
+    <h1>{heading}</h1>
+    {dated && <p class="muted">Last updated {LEGAL_UPDATED}</p>}
+    <slot />
+  </main>
+</Base>
+
+<style>
+  .legal { display: flex; flex-direction: column; gap: 14px; max-width: 720px; min-height: 40vh; }
+  .legal h1 { font-size: 40px; line-height: 1.15; }
+  .legal :global(h2) { font-size: 22px; line-height: 1.3; margin-top: 18px; }
+  .legal :global(p), .legal :global(li) { font-size: 17px; line-height: 1.6; color: var(--t2); text-wrap: pretty; }
+  .legal :global(ul) { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .legal :global(strong) { color: var(--t1); }
+  @media (max-width: 820px) { .legal h1 { font-size: 32px; } }
+</style>

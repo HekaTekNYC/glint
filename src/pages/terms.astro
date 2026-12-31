@@ -1,15 +1,34 @@
 ---
-// DRAFT: launch blocker. Replace with the final text before the site goes public.
-import Base from '../layouts/Base.astro';
+import Legal from '../layouts/Legal.astro';
+import Contact from '../components/Contact.astro';
+import { NAME } from '../data/site.mjs';
 ---
-<Base title="Terms of use · Glint" noindex={true}>
-  <main class="legal">
-    <h1>Terms of use</h1>
-    <p class="muted">This page is being finalized and will be published before the Glint waitlist opens.</p>
-  </main>
-</Base>
+<Legal heading="Terms of use">
+  <p>These terms cover this website and the {NAME} beta waitlist, run by Hekatek LLC. By using the site, you agree to them. The app will have its own terms.</p>
 
-<style>
-  .legal { display: flex; flex-direction: column; gap: 16px; max-width: 720px; min-height: 40vh; }
-  .legal h1 { font-size: 40px; }
-</style>
+  <h2>We're independent</h2>
+  <p>{NAME} is not affiliated with, endorsed by or sponsored by the MTA.</p>
+
+  <h2>Train information can be wrong</h2>
+  <p>"You good?" is an estimate based on MTA data. It can be late, incomplete or wrong. Check official MTA signs and announcements, and follow instructions from station staff.</p>
+
+  <h2>Not for emergencies</h2>
+  <p>{NAME} is not an emergency service. In an emergency, call 911.</p>
+
+  <h2>The waitlist</h2>
+  <ul>
+    <li>It's free to join.</li>
+    <li>Joining doesn't guarantee a spot in the beta, and we may change or end the waitlist.</li>
+    <li>You must be 13 or older.</li>
+    <li>Use your own email address. Don't sign other people up.</li>
+  </ul>
+
+  <h2>Using the site fairly</h2>
+  <p>Don't try to break the site, overload it, or collect data from it with scripts.</p>
+
+  <h2>Our responsibility</h2>
+  <p>We offer the site as it is, without promises that it will always work or always be right. As far as the law allows, Hekatek LLC isn't responsible for losses that come from relying on it, such as a missed train or appointment.</p>
+
+  <h2>Questions</h2>
+  <p>Reach us through <Contact />.</p>
+</Legal>

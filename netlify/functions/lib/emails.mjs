@@ -1,92 +1,144 @@
 // Waitlist confirmation email. Table layout and inline styles so it holds up in Gmail and Outlook.
 // Light by default; Apple Mail and other clients that support it switch to the dark look.
 
+import { NAME, SUPPORT_EMAIL } from '../../../src/data/site.mjs';
+import { LOGO, PATCH_LIGHT, PATCH_DARK } from './email-images.mjs';
+
 const LINE_COLORS = {
   1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD',
   A: '#0039A6', C: '#0039A6', E: '#0039A6', SIR: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319',
   G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
 };
-const DARK_GLYPH = new Set(['L', 'N', 'Q', 'R', 'W']);
+const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
+const OFTEN_LABELS = { daily: 'Every day', most: 'Most days', some: 'A few days a week', less: 'Less often' };
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function bullet(id) {
-  if (id === 'other') return '<span style="font-weight:600;">Other</span>';
+// The app's square line tile.
+function tile(id) {
+  if (id === 'other') return 'Other';
   const bg = LINE_COLORS[id] || '#64748B';
   const fg = DARK_GLYPH.has(id) ? '#000000' : '#FFFFFF';
-  const w = id === 'SIR' ? 36 : 24;
-  return `<span style="display:inline-block;min-width:${w}px;height:24px;line-height:24px;border-radius:12px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${id === 'SIR' ? 11 : 13}px;text-align:center;vertical-align:middle;margin-right:4px;">${esc(id)}</span>`;
+  const sir = id === 'SIR';
+  return `<span style="display:inline-block;width:${sir ? 40 : 28}px;height:28px;line-height:28px;border-radius:5px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${sir ? 13 : 17}px;text-align:center;vertical-align:middle;margin-right:6px;">${esc(id)}</span>`;
 }
 
-export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddress, siteUrl }) {
+const picture = (name, content) => ({ filename: `${name}.png`, content, content_type: 'image/png', content_id: name });
+
+export function waitlistConfirmation({ lines, often, times, os, shareUrl, mailingAddress, siteUrl }) {
   const phone = os === 'ios' ? 'iPhone' : 'Android';
-  const linesHtml = lines.map(bullet).join('');
-  const mainLabel = lines[0] === 'other' ? 'Other' : lines[0];
+  const [main, ...also] = lines;
+  const word = (l) => (l === 'other' ? 'Other' : l);
   const timesText = times.length ? times.map((t) => TIME_LABELS[t]).filter(Boolean).join(', ') : 'Not given';
-  const P = 'margin:0 0 16px;font-size:16px;line-height:1.6;';
+  const siteName = siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const company = `Hekatek LLC${mailingAddress ? ` · ${mailingAddress}` : ''}`;
+  const subject = "You're on the list. No transfer required.";
+  const preview = 'One step closer to knowing what the hell is happening with your train.';
+  const why = `You're getting this because you joined the ${NAME} beta waitlist. We'll only email you about your spot or this list, unless you chose to get news too.`;
+  const legal = `${NAME} is not made by the MTA and is not an emergency service. In an emergency, call 911.`;
+  const unsubscribe = `mailto:${SUPPORT_EMAIL}?subject=Unsubscribe`;
+
+  // One place for each repeated piece of markup.
+  const p = (html, { size = 17, gap = 14, tone = 't2', color = '#475569' } = {}) =>
+    `<p class="${tone}" style="margin:0 0 ${gap}px;font-size:${size}px;line-height:1.55;color:${color};">${html}</p>`;
+  const strong = { tone: 't1', color: '#0F172A' };
+  const h2 = (html, weight = 700) => `<h2 class="t1" style="margin:0 0 12px;font-size:18px;line-height:1.35;font-weight:${weight};color:#0F172A;">${html}</h2>`;
+  const label = (html) => `<h2 class="acc" style="margin:0 0 14px;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:#4F46E5;">${html}</h2>`;
+  const panel = (html) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 24px;"><tr><td style="padding:20px;">
+${html}
+</td></tr></table>`;
+  const step = (n, html) => `<tr><td class="t1" width="38" valign="top" style="padding-bottom:10px;font-size:16px;line-height:1.5;font-weight:700;color:#0F172A;">${n}.</td><td class="t2" valign="top" style="padding-bottom:10px;font-size:16px;line-height:1.5;color:#475569;">${html}</td></tr>`;
+  const answer = (name, html) => `<tr><td class="t2" width="122" valign="top" style="padding:3px 0;font-size:16px;line-height:28px;color:#475569;">${name}</td><td class="t1" valign="top" style="padding:3px 0;font-size:16px;line-height:28px;font-weight:600;color:#0F172A;">${html}</td></tr>`;
+  const patch = (name) => `<img src="cid:${name}" width="176" alt="Founding Rider patch, ${NAME}" style="display:block;width:176px;height:auto;border:0;">`;
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<title>You're on the Glint beta waitlist</title>
+<title>${subject}</title>
 <style>
   @media (prefers-color-scheme: dark) {
     .bg { background:#0B1120 !important; }
     .card { background:#0f172a !important; background-image:linear-gradient(160deg,#0f172a 0%,#0B1120 25%,#1e1b4b 55%,#0f172a 100%) !important; border-color:rgba(255,255,255,0.14) !important; }
     .panel { background:rgba(255,255,255,0.06) !important; border-color:rgba(255,255,255,0.14) !important; }
-    .t1 { color:#F8FAFC !important; } .t2 { color:#CBD5E1 !important; } .t3 { color:#A6B1C4 !important; }
-    .acc, .acc a { color:#A5B4FC !important; }
+    .t1 { color:#F8FAFC !important; } .t2 { color:#CBD5E1 !important; }
+    .acc, a.acc { color:#A5B4FC !important; }
     .divider { border-top-color:rgba(255,255,255,0.14) !important; }
+    .patch-light { display:none !important; }
+    .patch-dark { display:block !important; max-height:none !important; overflow:visible !important; }
   }
-  @media (max-width: 480px) { .inner { padding:24px 20px !important; } }
+  @media (max-width: 520px) {
+    .inner { padding:28px 20px !important; }
+    .stack { display:block !important; width:100% !important; padding:0 !important; }
+    .patch { padding-bottom:16px !important; }
+  }
 </style></head>
 <body style="margin:0;padding:0;">
-<div style="display:none;max-height:0;overflow:hidden;">Thanks for helping us build a better subway experience for New York.</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${preview}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#E2E8F0;">
 <tr><td align="center" style="padding:28px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#FFFFFF;background-image:linear-gradient(160deg,#FFFFFF 0%,#F1F5F9 45%,#EEF2FF 100%);border:1px solid #E2E8F0;border-radius:22px;">
-<tr><td class="inner t1" style="padding:32px 36px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0F172A;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:680px;background:#FFFFFF;background-image:linear-gradient(160deg,#FFFFFF 0%,#F1F5F9 45%,#EEF2FF 100%);border:1px solid #E2E8F0;border-radius:20px;">
+<tr><td class="inner t1" style="padding:36px 40px 32px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0F172A;">
 
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px;"><tr>
-<td style="width:32px;height:32px;border-radius:9px;background:#6366f1;color:#FFFFFF;font-weight:800;font-size:15px;text-align:center;">G</td>
-<td class="t1" style="padding-left:10px;font-weight:700;font-size:16px;color:#0F172A;">Glint Beta</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px;"><tr>
+<td><img src="cid:glint-logo" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border:0;"></td>
+<td class="t1" style="padding-left:10px;font-weight:700;font-size:18px;color:#0F172A;">${NAME} Beta</td></tr></table>
 
-<h1 class="t1" style="margin:0 0 16px;font-size:28px;line-height:1.2;font-weight:800;color:#0F172A;">You're on the list!</h1>
-<p class="t2" style="${P}color:#475569;">Thanks for helping us build a better subway experience for New York.</p>
-<p class="t2" style="${P}color:#475569;">We're bringing riders into the Glint beta in groups, so people who share a commute can benefit from each other's reports. Joining the waitlist doesn't guarantee a spot in the first group.</p>
+<h1 class="t1" style="margin:0 0 24px;font-size:32px;line-height:1.15;font-weight:800;color:#0F172A;">You're on the list!</h1>
+${p('Look at that. Something related to the subway went exactly as planned.')}
+${p(`We built ${NAME} because finding out your train is screwed <em>after</em> you've walked to the station is getting old.`)}
+${p("With riders like you, we can give New Yorkers a better idea of what's actually happening before they leave the house.")}
+${p("We're inviting beta testers in small groups, organized by subway line. That way, you'll have other riders on your line sharing and confirming reports from day one.")}
+${p("Signing up doesn't guarantee a beta spot, but we'll keep you posted.", { gap: 24 })}
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 16px;"><tr><td style="padding:18px;">
-<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4F46E5;">WHAT HAPPENS NEXT</p>
-<ol class="t2" style="margin:0;padding-left:20px;font-size:16px;line-height:1.6;color:#475569;">
-<li>We review sign-ups and organize testing groups.</li>
-<li>If you're picked for a group, we email your invitation and install steps.</li>
-<li>Ride as you normally would, share what you actually see, and tell us what to fix.</li>
-</ol></td></tr></table>
+${panel(`${label('What happens next')}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+${step(1, 'We review sign-ups and group riders by subway line.')}
+${step(2, "If you're selected, we'll email you an invitation and installation instructions.")}
+${step(3, 'Ride like you normally do, report what you see and tell us what needs fixing.')}
+</table>
+<p class="t1" style="margin:8px 0 0;font-size:16px;line-height:1.5;font-weight:600;color:#0F172A;">No need to refresh your inbox every three minutes. We'll come to you.</p>`)}
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;margin:0 0 22px;"><tr><td style="padding:18px;">
-<p class="acc" style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.6px;color:#4F46E5;">WHAT YOU TOLD US</p>
-<p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">${linesHtml} Main line: <strong>${esc(mainLabel)}</strong></p>
-<p class="t1" style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#0F172A;">Usually rides: <strong>${esc(timesText)}</strong></p>
-<p class="t1" style="margin:0 0 10px;font-size:16px;line-height:1.6;color:#0F172A;">Phone: <strong>${phone}</strong></p>
-<p class="t3" style="margin:0;font-size:14px;color:#525E73;">Need to change something? Just reply to this email.</p>
+${panel(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td class="stack patch" width="176" valign="middle" style="padding-right:20px;">
+<div class="patch-light">${patch('patch-light')}</div>
+<!--[if !mso]><!--><div class="patch-dark" style="display:none;max-height:0;overflow:hidden;">${patch('patch-dark')}</div><!--<![endif]-->
+</td>
+<td class="stack" valign="middle">
+${h2('Earn your Founding Rider patch.')}
+${p(`Ride with ${NAME} at rush hour on <strong>10 different days</strong>. Then get <strong>3 of your reports confirmed</strong> by other riders, or <strong>answer 10 of our quick questions</strong>. The patch goes on your You page.`, { size: 16, gap: 0, ...strong })}
+</td></tr></table>`)}
+
+${panel(`${label('What you told us')}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
+${answer('Main line', tile(main))}
+${also.length ? answer('Also rides', also.map(tile).join('')) : ''}
+${OFTEN_LABELS[often] ? answer('How often', OFTEN_LABELS[often]) : ''}
+${answer('Usually rides', esc(timesText))}
+${answer('Phone', phone)}
+</table>
+${p('Something look wrong? Just reply. We know a couple of people who can fix it.', { size: 14, gap: 0 })}`)}
+
+${h2('Know someone who complains about your line as much as you do?')}
+${p('Perfect. Send them our way.', { size: 16, gap: 12 })}
+${p(`The more riders we have on your line, the more useful ${NAME} becomes for everyone.`, { size: 16, gap: 16 })}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr><td style="border-radius:12px;background:#4F46E5;">
+<a href="${esc(shareUrl)}" style="display:inline-block;padding:17px 38px;border-radius:12px;font-size:16px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;">Share the sign-up page</a>
 </td></tr></table>
+${p('Or just text them:', { size: 15, gap: 4 })}
+${p(`“Found a subway app that tells you if your train's screwed before you leave. Figured you'd appreciate that. <a class="acc" href="${esc(shareUrl)}" style="color:#4F46E5;font-weight:600;white-space:nowrap;">${esc(siteName)}</a>”`, { size: 15, gap: 24 })}
 
-<p class="t1" style="margin:0 0 8px;font-size:18px;font-weight:700;color:#0F172A;">Know someone who rides with you?</p>
-<p class="t2" style="${P}color:#475569;">The more riders on the same lines, the more useful the reports become. Share the page so they can join for themselves.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;"><tr><td style="border-radius:12px;background:#6366f1;">
-<a href="${esc(shareUrl)}" style="display:inline-block;padding:16px 28px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none;border-radius:12px;">Share the sign-up page</a>
-</td></tr></table>
-<p class="t3" style="margin:0 0 22px;font-size:14px;color:#525E73;">Or copy this link: <span class="acc"><a href="${esc(shareUrl)}" style="color:#4F46E5;">${esc(shareUrl)}</a></span></p>
+${h2('One question before you go.', 600)}
+${p("What's the one thing you wish you knew about your commute before leaving the house?", { gap: 12 })}
+${p('Hit reply. It goes directly to both of us, and we actually read these.', { gap: 24 })}
 
-<p class="t2" style="${P}color:#475569;">Thanks for being part of Glint from the beginning.</p>
-<p class="t2" style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#475569;">See you on the train,<br><strong class="t1" style="color:#0F172A;">Kat and Celeste</strong><br>Co-founders of Glint</p>
+${p('See you on the train,')}
+${p(`<strong class="t1" style="color:#0F172A;">Kat and Celeste</strong><br><span style="font-size:15px;">The two people responsible for ${NAME}.</span>`, { gap: 28 })}
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="divider" style="border-top:1px solid #E2E8F0;"><tr><td class="t3" style="padding-top:16px;font-size:13px;line-height:1.55;color:#525E73;">
-Glint is independent and not affiliated with the MTA. It is not an emergency service. In an emergency, call 911.<br><br>
-You're getting this because you joined the Glint beta waitlist. We'll only email you about your spot unless you chose to get news too.<br><br>
-HekaTek LLC · ${esc(mailingAddress)}<br>
-<span class="acc"><a href="${esc(siteUrl)}/privacy" style="color:#4F46E5;">Privacy policy</a></span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="divider" style="border-top:1px solid #E2E8F0;"><tr><td style="padding-top:16px;">
+${p(`${why} <a class="acc" href="${unsubscribe}" style="color:#4F46E5;">Unsubscribe</a>`, { size: 13, gap: 6 })}
+${p(legal, { size: 13, gap: 6 })}
+${p(esc(company), { size: 13, gap: 0 })}
 </td></tr></table>
 
 </td></tr></table>
@@ -95,32 +147,49 @@ HekaTek LLC · ${esc(mailingAddress)}<br>
 
   const text = `You're on the list!
 
-Thanks for helping us build a better subway experience for New York.
+Look at that. Something related to the subway went exactly as planned.
 
-We're bringing riders into the Glint beta in groups, so people who share a commute can benefit from each other's reports. Joining the waitlist doesn't guarantee a spot in the first group.
+We built ${NAME} because finding out your train is screwed after you've walked to the station is getting old.
+
+With riders like you, we can give New Yorkers a better idea of what's actually happening before they leave the house.
+
+We're inviting beta testers in small groups, organized by subway line. That way, you'll have other riders on your line sharing and confirming reports from day one.
+
+Signing up doesn't guarantee a beta spot, but we'll keep you posted.
 
 WHAT HAPPENS NEXT
-1. We review sign-ups and organize testing groups.
-2. If you're picked for a group, we email your invitation and install steps.
-3. Ride as you normally would, share what you actually see, and tell us what to fix.
+1. We review sign-ups and group riders by subway line.
+2. If you're selected, we'll email you an invitation and installation instructions.
+3. Ride like you normally do, report what you see and tell us what needs fixing.
+No need to refresh your inbox every three minutes. We'll come to you.
+
+EARN YOUR FOUNDING RIDER PATCH.
+Ride with ${NAME} at rush hour on 10 different days. Then get 3 of your reports confirmed by other riders, or answer 10 of our quick questions. The patch goes on your You page.
 
 WHAT YOU TOLD US
-Lines: ${lines.map((l) => (l === 'other' ? 'Other' : l)).join(', ')} (main: ${mainLabel})
-Usually rides: ${timesText}
+Main line: ${word(main)}
+${also.length ? `Also rides: ${also.map(word).join(', ')}\n` : ''}${OFTEN_LABELS[often] ? `How often: ${OFTEN_LABELS[often]}\n` : ''}Usually rides: ${timesText}
 Phone: ${phone}
-Need to change something? Just reply to this email.
+Something look wrong? Just reply. We know a couple of people who can fix it.
 
-Know someone who rides with you? Share the page so they can join for themselves:
-${shareUrl}
+KNOW SOMEONE WHO COMPLAINS ABOUT YOUR LINE AS MUCH AS YOU DO?
+Perfect. Send them our way.
+The more riders we have on your line, the more useful ${NAME} becomes for everyone.
+Share the sign-up page: ${shareUrl}
+
+ONE QUESTION BEFORE YOU GO.
+What's the one thing you wish you knew about your commute before leaving the house?
+Hit reply. It goes directly to both of us, and we actually read these.
 
 See you on the train,
 Kat and Celeste
-Co-founders of Glint
+The two people responsible for ${NAME}.
 
-Glint is independent and not affiliated with the MTA. It is not an emergency service. In an emergency, call 911.
-You're getting this because you joined the Glint beta waitlist.
-HekaTek LLC · ${mailingAddress}
-Privacy policy: ${siteUrl}/privacy`;
+${why}
+To unsubscribe, email ${SUPPORT_EMAIL} with the subject "Unsubscribe".
+${legal}
+${company}`;
 
-  return { subject: "You're on the Glint beta waitlist", html, text };
+  const attachments = [picture('glint-logo', LOGO), picture('patch-light', PATCH_LIGHT), picture('patch-dark', PATCH_DARK)];
+  return { subject, html, text, attachments };
 }
