@@ -17,8 +17,8 @@ import { NAME } from '../data/site.mjs';
         {SCREENS.map((s) => (
           <figure>
             <div class="phone">
-              <img class="dk" src={`/app/${s.img}-dark.webp`} width="768" height="1662" alt={s.alt} loading="lazy" />
-              <img class="lt" src={`/app/${s.img}-light.webp`} width="768" height="1662" alt={s.alt} loading="lazy" />
+              <img class="dk" src={`/app/${s.img}-dark.webp`} width="474" height="989" alt={s.alt} loading="lazy" />
+              <img class="lt" src={`/app/${s.img}-light.webp`} width="474" height="989" alt={s.alt} loading="lazy" />
             </div>
             <figcaption><h3>{s.title}</h3><p>{s.body}</p></figcaption>
           </figure>
@@ -95,8 +95,8 @@ import { NAME } from '../data/site.mjs';
   .lead { margin-top: 6px; font-size: 19px; line-height: 1.5; color: var(--t2); }
   .shots { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 32px; }
   figure { margin: 0; }
-  .phone { width: 264px; max-width: 100%; margin: 0 auto; padding: 4px; border-radius: 34px; background: var(--phone); box-shadow: var(--shadow); }
-  .phone img { width: 100%; height: auto; border-radius: 30px; }
+  .phone { width: 264px; max-width: 100%; margin: 0 auto; filter: drop-shadow(0 14px 22px rgb(0 0 0 / .28)); }
+  .phone img { width: 100%; height: auto; }
   figcaption { margin-top: 12px; }
   figcaption h3 { font-size: 24px; line-height: 1.35; letter-spacing: -0.01em; }
   figcaption p { margin-top: 4px; max-width: 380px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
@@ -158,7 +158,7 @@ import { NAME } from '../data/site.mjs';
     figcaption { margin-top: 16px; text-align: center; }
     figcaption p { max-width: 320px; margin-inline: auto; }
     .swipe { display: block; margin-top: 8px; text-align: center; font-size: 15px; font-weight: 600; color: var(--t2); }
-    .swipe button { position: absolute; top: calc((var(--w) - 8px) * 1662 / 768 / 2 + 4px - 22px); width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--ctl); background: var(--s2); color: var(--t1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .swipe button { position: absolute; top: calc(var(--w) * 989 / 474 / 2 - 22px); width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--ctl); background: var(--s2); color: var(--t1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
     #shot-prev { left: max(8px, 50% - var(--w) / 2 - 64px); }
     #shot-next { right: max(8px, 50% - var(--w) / 2 - 64px); }
     .swipe button[aria-disabled='true'] { opacity: .45; }
