@@ -34,7 +34,7 @@ export const SCREENS = [
   { img: 'report', title: 'Say what’s happening.', body: 'Your train stopped? Tell riders behind you. Others can confirm what they see.',
     alt: `${NAME} app: the report screen, with six choices: Service, Safety, Conditions, Crowding, Access and Police` },
   { img: 'alert', title: 'See the MTA’s alert too.', body: 'Official service changes and reports from other riders, in one place.',
-    alt: `${NAME} app: Brooklyn Bridge–City Hall station, with an elevator outage reported by the MTA and two riders above the next trains` },
+    alt: `${NAME} app: Brooklyn Bridge–City Hall station, marked step-free, with a 4 train delay reported by the MTA and 14 riders above the next trains` },
   { img: 'trip', title: 'Then get there.', body: 'Plan a route and follow it stop by stop.',
     alt: `${NAME} app: a trip in progress on the 4, getting off at 86 St in 3 stops, with a delay reported after 14 St-Union Sq` },
 ];
