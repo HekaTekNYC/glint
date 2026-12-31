@@ -201,10 +201,10 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .swap { transition: opacity .16s ease; }
   .good[aria-busy='true'] .swap { opacity: .45; }
 
-  .ans { position: relative; display: flex; flex-direction: column; min-height: 477px; margin-top: 24px; padding: 32px 34px; } /* keeps its place while an answer loads */
-  .ans-word { font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
+  .ans { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-height: 477px; margin-top: 24px; padding: 32px 34px; } /* keeps its place while an answer loads */
+  .ans-word { font-size: min(72px, 22cqi); line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
   .good[data-answer='idle'] .ans-word { color: var(--t3); }
-  .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
+  .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: min(48px, 16cqi); } /* cqi: the word shrinks to fit a narrow card */
   .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
   .good[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
   .tip { margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
@@ -265,7 +265,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     .picker { gap: 8px; margin-top: 10px; }
     .ans { min-height: 434px; padding: 24px 22px; }
     .at { margin-top: 30px; }
-    .ans-word { font-size: 56px; }
+    .ans-word { font-size: min(56px, 22cqi); }
     .ans-why { font-size: 17px; }
   }
   @media (min-width: 761px) and (max-width: 1080px) { h1 { font-size: clamp(62px, 8.1vw, 88px); } .good { gap: 0 36px; } }
