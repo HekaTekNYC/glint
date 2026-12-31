@@ -53,7 +53,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     </fieldset>
 
     <details class="extra">
-      <summary><span class="extra-t"><strong>Want riders on your schedule?</strong><span>Two quick questions. Optional.</span></span><span class="plus" aria-hidden="true">+</span></summary>
+      <summary><span class="extra-t"><strong>Want riders on your schedule?</strong><span>Two quick questions. Optional.</span></span><span class="plus" aria-hidden="true"></span></summary>
       <div class="extra-in">
         <fieldset class="field">
           <legend>When do you usually ride?</legend>
@@ -118,6 +118,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 </div>
 
 <script>
+  import { slide, glideDetails } from '../scripts/slide.js';
+  glideDetails();
+
   const form = document.getElementById('waitlist');
   const state = { os: null, often: null, lines: [], times: new Set() };
   const $ = (id) => document.getElementById(id);
@@ -193,9 +196,11 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     if (i < 0) opener.removeAttribute('aria-activedescendant');
     else opener.setAttribute('aria-activedescendant', opts[i].id);
   };
+  const isOpen = () => opener.getAttribute('aria-expanded') === 'true';
   const toggleList = (open) => {
-    list.hidden = !open;
+    if (open === isOpen()) return;
     opener.setAttribute('aria-expanded', String(open));
+    slide($('source-drop'), open, () => { list.hidden = false; }, () => { list.hidden = true; });
     point(open ? Math.max(0, opts.findIndex((o) => o.dataset.value === $('source').value)) : -1);
   };
   const pickSource = (o) => {
@@ -204,12 +209,12 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     opts.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
     toggleList(false);
   };
-  opener.addEventListener('click', () => toggleList(list.hidden));
+  opener.addEventListener('click', () => toggleList(!isOpen()));
   list.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps focus
   opts.forEach((o, i) => { o.addEventListener('click', () => pickSource(o)); o.addEventListener('mousemove', () => { if (at !== i) point(i); }); });
   opener.addEventListener('blur', () => toggleList(false));
   opener.addEventListener('keydown', (e) => {
-    const open = !list.hidden, last = opts.length - 1;
+    const open = isOpen(), last = opts.length - 1;
     if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickSource(opts[at]); }
     else if (open && e.key === 'Escape') toggleList(false);
     else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
@@ -356,9 +361,10 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .drop button:focus-visible { outline-offset: -3px; }
   .drop svg { flex: none; color: var(--t3); transition: transform .3s var(--glide); }
   .drop [aria-expanded='true'] svg { transform: rotate(180deg); }
-  .list { height: auto; overflow: clip; padding: 6px; border-top: 1px solid var(--line); transition: height .35s var(--glide), padding .35s var(--glide), opacity .25s ease, display .35s allow-discrete; }
-  .list[hidden] { display: none; height: 0; padding-block: 0; opacity: 0; }
-  @starting-style { .list:not([hidden]) { height: 0; padding-block: 0; opacity: 0; } }
+  .list { padding: 6px; border-top: 1px solid var(--line); transition: opacity .3s ease; }
+  .list[hidden] { display: none; }
+  .list:not([hidden]) { animation: fade-in .4s ease; }
+  [aria-expanded='false'] + .list { opacity: 0; }
   .opt { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px; border-radius: 8px; font-size: 16px; line-height: 1.35; cursor: pointer; }
   .opt.on { background: var(--btn); }
   .opt[aria-selected='true'] { font-weight: 600; }
@@ -406,7 +412,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .extra-t { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.4; color: var(--t2); }
   .extra-t strong { font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--t1); }
   .extra summary::-webkit-details-marker { display: none; }
-  .plus { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--pri); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; transition: transform .22s ease; }
+  .plus { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--pri); transition: transform .22s ease; }
+  .plus::before, .plus::after { content: ''; position: absolute; top: 15px; left: 10px; width: 12px; height: 2px; border-radius: 1px; background: #fff; } /* drawn, not typed, so it sits in the exact middle */
+  .plus::after { transform: rotate(90deg); }
   .extra[open] .plus { transform: rotate(45deg); }
   .extra-in { display: flex; flex-direction: column; gap: 22px; padding: 8px 18px 20px; }
   #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
