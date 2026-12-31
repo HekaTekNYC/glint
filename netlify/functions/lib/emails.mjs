@@ -2,26 +2,20 @@
 // Light by default; Apple Mail and other clients that support it switch to the dark look.
 
 import { NAME, SUPPORT_EMAIL } from '../../../src/data/site.mjs';
-import { LOGO, PATCH_LIGHT, PATCH_DARK } from './email-images.mjs';
+import { LOGO, PATCH_LIGHT, PATCH_DARK, LINE_TILES } from './email-images.mjs';
 
-const LINE_COLORS = {
-  1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD',
-  A: '#0039A6', C: '#0039A6', E: '#0039A6', SIR: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319',
-  G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
-};
-const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
 const OFTEN_LABELS = { daily: 'Every day', most: 'Most days', some: 'A few days a week', less: 'Less often' };
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// The app's square line tile.
+// Line tiles are pictures, since Gmail's dark mode recolors anything drawn with HTML colors.
+const tileId = (id) => `line-${id.toLowerCase()}`;
+
+/** The app's square tile for a line, or the word "Other" */
 function tile(id) {
-  if (id === 'other') return 'Other';
-  const bg = LINE_COLORS[id] || '#64748B';
-  const fg = DARK_GLYPH.has(id) ? '#000000' : '#FFFFFF';
-  const sir = id === 'SIR';
-  return `<span style="display:inline-block;width:${sir ? 40 : 28}px;height:28px;line-height:28px;border-radius:5px;background:${bg};color:${fg};font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:${sir ? 13 : 17}px;text-align:center;vertical-align:middle;margin-right:6px;">${esc(id)}</span>`;
+  if (!LINE_TILES[id]) return 'Other';
+  return `<img src="cid:${tileId(id)}" width="28" height="28" alt="${esc(id)}" style="display:inline-block;width:28px;height:28px;border:0;vertical-align:middle;margin-right:6px;">`;
 }
 
 const picture = (name, content) => ({ filename: `${name}.png`, content, content_type: 'image/png', content_id: name });
@@ -77,7 +71,7 @@ ${html}
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${preview}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#E2E8F0;">
 <tr><td align="center" style="padding:28px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:680px;background:#FFFFFF;background-image:linear-gradient(160deg,#FFFFFF 0%,#F1F5F9 45%,#EEF2FF 100%);border:1px solid #E2E8F0;border-radius:20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:680px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:20px;">
 <tr><td class="inner t1" style="padding:36px 40px 32px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0F172A;">
 
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px;"><tr>
@@ -190,6 +184,7 @@ To unsubscribe, email ${SUPPORT_EMAIL} with the subject "Unsubscribe".
 ${legal}
 ${company}`;
 
-  const attachments = [picture('glint-logo', LOGO), picture('patch-light', PATCH_LIGHT), picture('patch-dark', PATCH_DARK)];
+  const attachments = [picture('glint-logo', LOGO), picture('patch-light', PATCH_LIGHT), picture('patch-dark', PATCH_DARK),
+    ...[...new Set(lines)].filter((l) => LINE_TILES[l]).map((l) => picture(tileId(l), LINE_TILES[l]))];
   return { subject, html, text, attachments };
 }
