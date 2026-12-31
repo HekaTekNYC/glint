@@ -32,11 +32,11 @@ export const SOURCES = [
 
 export const SCREENS = [
   { img: 'report', title: 'Say what’s happening.', body: 'Your train stopped? Tell riders behind you. Others can confirm what they see.',
-    alt: `${NAME} app: a rider report that a train stopped, with buttons to say it's still there or cleared` },
+    alt: `${NAME} app: the report screen, with six choices: Service, Safety, Conditions, Crowding, Access and Police` },
   { img: 'alert', title: 'See the MTA’s alert too.', body: 'Official service changes and reports from other riders, in one place.',
-    alt: `${NAME} app: the L train, with an official MTA alert above a rider report` },
+    alt: `${NAME} app: Brooklyn Bridge–City Hall station, with an elevator outage reported by the MTA and two riders above the next trains` },
   { img: 'trip', title: 'Then get there.', body: 'Plan a route and follow it stop by stop.',
-    alt: `${NAME} app: a planned trip with its line, stops and arrival time` },
+    alt: `${NAME} app: an alert on a locked phone. The 4 is delayed after 14 St-Union Sq, and taking the 6 instead arrives 7 minutes sooner` },
 ];
 
 export const FAQ = [
