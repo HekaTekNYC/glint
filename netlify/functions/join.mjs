@@ -77,7 +77,7 @@ async function insert(d) {
 
 async function sendConfirmation(row, d, shareUrl) {
   if (!env('RESEND_API_KEY') || !env('EMAIL_FROM')) return false;
-  const { subject, html, text } = waitlistConfirmation({
+  const { subject, html, text, attachments } = waitlistConfirmation({
     lines: d.lines, times: d.times, os: d.os, shareUrl,
     mailingAddress: env('MAILING_ADDRESS'), siteUrl: env('SITE_URL'),
   });
@@ -92,7 +92,7 @@ async function sendConfirmation(row, d, shareUrl) {
       from: env('EMAIL_FROM'),
       to: [d.email],
       reply_to: env('EMAIL_REPLY_TO') || undefined,
-      subject, html, text,
+      subject, html, text, attachments,
       tags: [{ name: 'type', value: 'waitlist_confirmation' }],
     }),
   });

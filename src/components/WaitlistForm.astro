@@ -257,75 +257,93 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 </script>
 
 <style>
-  .form-box { min-width: 0; padding: 8px 0 6px; }
-  @media (max-width: 720px) { .form-box { margin: 0 -8px; padding: 20px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--s1); box-shadow: var(--shadow); } }
-  form { display: flex; flex-direction: column; gap: 13px; }
+  .form-box { container-type: inline-size; min-width: 0; padding: 8px 0 6px; }
+  @media (max-width: 720px) { .form-box { padding: 8px 6px 12px; } }
+  /* Spacing: 22 between questions, 8 from a label to its answer, 10 between buttons */
+  form { display: flex; flex-direction: column; gap: 22px; }
   .intro { display: flex; flex-direction: column; gap: 2px; }
-  .intro h3, .done-title { font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; font-weight: 700; }
+  .intro h3, .done-title { font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; font-weight: 600; }
   .intro p { font-size: 14px; line-height: 1.45; color: var(--t2); }
   form[hidden] { display: none; }
   .err[hidden], .summary[hidden] { display: none; }
-  .field { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
-  label, legend { font-size: 15px; font-weight: 600; padding: 0; }
-  legend { margin-bottom: 6px; }
-  .hint { margin-top: -6px; font-size: 13px; line-height: 1.5; color: var(--t3); }
-  .err { font-size: 14px; font-weight: 600; color: var(--err); }
+  .field { display: block; border: 0; margin: 0; padding: 0; min-width: 0; }
+  /* One rule for every label, so each sits 8px above its answer in every browser */
+  .field > label, legend { display: block; float: none; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+  .hint { margin: -8px 0 8px; font-size: 14px; line-height: 1.5; color: var(--t3); }
+  .err { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--err); }
   .summary { border-radius: 12px; border: 2px solid var(--err); background: var(--errbg); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
   input[type='email'], select, .share-input {
-    width: 100%; min-height: 46px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--ctl);
-    background: var(--inbg); color: var(--t1); font: inherit; font-size: 16px;
+    width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--edge);
+    background: var(--fill); color: var(--t1); font: inherit; font-size: 16px;
   }
   input::placeholder { color: var(--t3); opacity: 1; }
+  select { appearance: none; padding-right: 40px; cursor: pointer; background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238592ac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") right 14px center / 14px no-repeat; }
   select option { color: #0F172A; }
-  input[aria-invalid='true'] { border: 2px solid var(--err); }
-  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  input[type='email']:hover, select:hover { border-color: var(--edge-on); }
+  input[type='email']:focus, select:focus { border-color: var(--acc); }
+  input[type='email'][aria-invalid='true'] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   /* Every train keeps its place when one is picked */
-  .lines { display: grid; grid-template-columns: repeat(12, 30px) 64px; gap: 10px 13px; padding-bottom: 6px; }
+  .lines { display: grid; grid-template-columns: repeat(12, 36px) 64px; gap: 12px 10px; padding-bottom: 6px; } /* same tiles as the train picker up top */
   .chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 44px; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--ctl);
-    background: var(--inbg); color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    min-height: 48px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--edge);
+    background: var(--fill); color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  .chip.os { font-size: 16px; background: var(--os); }
+  .chip.os { font-size: 16px; }
+  .chip:not([aria-pressed='true'], :disabled):hover { border-color: var(--edge-on); }
   .chip:not(.line)[aria-pressed='true']::before { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
   .chip[aria-pressed='true'] { border-color: var(--acc); background: var(--sel); box-shadow: inset 0 0 0 1px var(--acc); }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
-  .chip.line { position: relative; width: 30px; min-height: 30px; height: 30px; padding: 0; border: 0; background: none; }
-  .chip.line::after { content: ''; position: absolute; inset: -5px -7px; } /* a bigger area to tap */
+  .chip.line { position: relative; width: 100%; min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border: 0; background: none; }
+  .chip.line::after { content: ''; position: absolute; inset: -5px; } /* a bigger area to tap */
   .chip.line[aria-pressed='true'] { background: none; box-shadow: none; }
   .chip.line:nth-child(13) { grid-column: 1; } /* 12 lines a row, then Other at the end of the second */
-  .chip.line.other { width: 64px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--os); font-size: 13px; }
+  .chip.line.other { height: 36px; aspect-ratio: auto; border: 1px solid var(--edge); border-radius: 10px; background: var(--fill); font-size: 14px; }
   .rank { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
   .rank[hidden] { display: none; }
   .check { display: flex; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--t2); cursor: pointer; }
   .check input { flex: none; width: 18px; height: 18px; margin: 0; appearance: none; border-radius: 4px; border: 1px solid var(--ctl); background: var(--inbg) center / 14px no-repeat; cursor: pointer; }
   .check input:checked { border-color: var(--pri); background-color: var(--pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E"); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .submit { align-self: stretch; min-height: 48px; margin-top: -4px; }
-  .privacy { font-size: 12.5px; line-height: 1.5; margin-top: -4px; color: var(--t3); }
-  .privacy a { color: inherit; text-underline-offset: 2px; }
-  .extra summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: -14px 0 -18px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--acc); }
+  .check { margin: -10px 0 -4px; }
+  .submit { align-self: stretch; min-height: 52px; }
+  .privacy { font-size: 14px; line-height: 1.5; margin-top: -10px; color: var(--t3); }
+  .privacy a { padding: 12px 0; color: inherit; text-underline-offset: 2px; }
+  .extra summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: -12px 0; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--acc); }
   .extra summary::-webkit-details-marker { display: none; }
-  .plus { font-size: 20px; line-height: 1; transition: transform .15s; }
+  .plus { font-size: 20px; line-height: 1; transition: transform .22s ease; }
   .extra[open] .plus { transform: rotate(45deg); }
-  .extra-in { display: flex; flex-direction: column; gap: 14px; padding: 14px 0 4px; }
+  .extra-in { display: flex; flex-direction: column; gap: 22px; padding: 22px 0 6px; }
   #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
   #done[hidden] { display: none; }
   .share { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
   .share-title { font-weight: 600; }
   .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .share-input { flex: 1 1 220px; width: auto; }
-  .copy { min-height: 46px; }
+  .copy { min-height: 48px; }
   @media (max-width: 600px) {
     .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .intro h3, .done-title { font-size: 18px; }
-    .lines { grid-template-columns: repeat(7, 32px); justify-content: space-between; }
-    .chip.line:nth-child(13) { grid-column: auto; }
-    .chip.line.other { grid-column: span 2; }
-    .chip.line { width: 32px; height: 32px; }
-    .chip.line::after { inset: -5px -6px; }
+    .done-title { font-size: 18px; }
+    .intro h3 { font-size: clamp(15.5px, 4.95vw, 21px); }
   }
-  @media (min-width: 520px) and (max-width: 600px) { .lines { grid-template-columns: repeat(10, 32px); } }
-  @media (max-width: 350px) { .lines { grid-template-columns: repeat(6, 32px); } }
+  /* Tighter than that, the tiles stretch to fill each row exactly, and Other gets its own row */
+  @container (max-width: 615px) {
+    .lines { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .chip.line:nth-child(13) { grid-column: auto; }
+    .chip.line.other { grid-column: 1 / -1; height: 44px; border-radius: 12px; font-size: 15px; }
+  }
+  @container (max-width: 499px) { .lines { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  @container (max-width: 349px) { .lines { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  /* Motion: quick and soft, and off for anyone who asks for less of it */
+  .chip, input, select { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease, transform .18s ease; }
+  .chip:active:not(:disabled) { transform: scale(.96); }
+  .chip.line:not(.other, :disabled):hover { transform: translateY(-2px); }
+  .chip.line:not(.other, :disabled):active { transform: scale(.92); }
+  .rank:not([hidden]), .err:not([hidden]), .summary:not([hidden]), #done:not([hidden]) { animation: rise .22s ease; }
+  .rank:not([hidden]) { animation-name: pop; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes pop { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
 </style>

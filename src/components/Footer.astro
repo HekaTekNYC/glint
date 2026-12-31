@@ -2,17 +2,26 @@
 import { NAME } from '../data/site.mjs';
 ---
 <footer class="foot">
-  <p>{NAME} is our working name for an independent app made by Hekatek LLC, not affiliated with or endorsed by the MTA. In an emergency, call 911.</p>
+  <p class="quip">Built by two developers with a healthy distrust of “good service.”</p>
   <nav aria-label="Legal and support">
-    <a href="/privacy">Privacy policy</a><span aria-hidden="true">·</span>
-    <a href="/terms">Terms</a><span aria-hidden="true">·</span>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/terms">Terms</a>
     <a href="/support">Contact support</a>
   </nav>
+  <p class="legal">{NAME} is our working name for an independent app made by Hekatek LLC, not affiliated with or endorsed by the MTA.</p>
 </footer>
 
 <style>
-  .foot { font-size: 13px; line-height: 1.5; color: var(--t3); }
-  nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
-  a { display: flex; align-items: center; min-height: 32px; text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .foot { display: flex; flex-direction: column; align-items: center; padding: 40px 0 20px; text-align: center; text-wrap: balance; color: var(--t3); }
+  .quip { font-size: 18px; line-height: 1.45; font-weight: 600; color: var(--t1); }
+  nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 32px; margin-top: 10px; }
+  a { display: flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 500; text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .legal { max-width: 560px; margin-top: 14px; font-size: 14px; line-height: 1.55; }
+  @media (max-width: 720px) {
+    .foot { padding: 24px 0 8px; }
+    .quip { font-size: 17px; }
+    nav { gap: 0 22px; }
+  }
+  @media (max-width: 350px) { nav { gap: 0 14px; } a { font-size: 14px; } }
 </style>

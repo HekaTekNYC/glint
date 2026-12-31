@@ -34,15 +34,14 @@ export const SCREENS = [
   { img: 'report', title: 'Say what’s happening.', body: 'Your train stopped? Tell riders behind you. Others can confirm what they see.',
     alt: `${NAME} app: the report screen, with six choices: Service, Safety, Conditions, Crowding, Access and Police` },
   { img: 'alert', title: 'See the MTA’s alert too.', body: 'Official service changes and reports from other riders, in one place.',
-    alt: `${NAME} app: Brooklyn Bridge–City Hall station, with an elevator outage reported by the MTA and two riders above the next trains` },
+    alt: `${NAME} app: Brooklyn Bridge–City Hall station, marked step-free, with a 4 train delay reported by the MTA and 14 riders above the next trains` },
   { img: 'trip', title: 'Then get there.', body: 'Plan a route and follow it stop by stop.',
     alt: `${NAME} app: a trip in progress on the 4, getting off at 86 St in 3 stops, with a delay reported after 14 St-Union Sq` },
 ];
 
 export const FAQ = [
-  { q: 'Do I need the app to check my train?', a: `No. "You good?" works right here, free. The ${NAME} app is separate, and it's still being tested.` },
   { q: 'When can I get the app?', a: "We're inviting testers in small groups first. If you're picked, we'll email you how to install it." },
-  { q: 'Is this part of the MTA?', a: `No. ${NAME} is independent. It shows official MTA information next to what riders report.` },
-  { q: 'What do you do with my email?', a: 'We use it to run the list and send beta emails. Your other answers help us form testing groups. We only send news if you ask for it, and we don\'t sell personal data.' },
-  { q: `Is ${NAME} the final name?`, a: "Maybe not. It's our working name. If it changes, we'll email you, and you won't have to do anything." },
+  { q: 'Is this part of the MTA?', a: "No. We use their API, but we're independently owned and operated. Different people. Different inbox." },
+  { q: 'What do you do with my email?', a: `We use it to contact you about testing ${NAME} and send updates if you opted in. Your inbox has suffered enough.` },
+  { q: `Is ${NAME} the final name?`, a: `${NAME} is our working name. Like your train, it may be rerouted. If it changes, we'll email you.` },
 ];
