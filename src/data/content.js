@@ -35,6 +35,8 @@ export const SCREENS = [
     alt: `${NAME} app: the report screen, with six choices: Service, Safety, Conditions, Crowding, Access and Police` },
   { img: 'alert', title: 'See the MTA’s alert too.', body: 'Official service changes and reports from other riders, in one place.',
     alt: `${NAME} app: Brooklyn Bridge–City Hall station, with an elevator outage reported by the MTA and two riders above the next trains` },
+  { img: 'switch', title: 'Your train’s stuck.', body: 'Here’s your way around it.',
+    alt: `${NAME} app: an alert on a locked phone. The 4 is delayed after 14 St-Union Sq, and taking the 6 instead arrives 7 minutes sooner` },
   { img: 'trip', title: 'Then get there.', body: 'Plan a route and follow it stop by stop.',
     alt: `${NAME} app: a trip in progress on the 4, getting off at 86 St in 3 stops, with a delay reported after 14 St-Union Sq` },
 ];
