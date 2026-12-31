@@ -168,10 +168,15 @@ a { color: var(--acc); }
 
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 
-/* Questions and extra details slide open where the browser can do it */
+/* The alert pill slides open where the browser can do it */
 :root { interpolate-size: allow-keywords; }
-details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .5s var(--glide), opacity .4s ease, content-visibility .5s allow-discrete; }
-details[open]::details-content { height: auto; opacity: 1; }
+/* Questions and extra details glide open with src/scripts/slide.js. Their words fade in as the box grows. */
+details > :not(summary) { transition: opacity .3s ease; }
+details[open] > :not(summary) { animation: fade-in .45s ease; }
+details.shutting > :not(summary) { opacity: 0; }
+details .plus { transition: transform .4s var(--glide) !important; }
+details.shutting .plus { transform: none !important; }
+@keyframes fade-in { from { opacity: 0; } }
 
 /* Line tiles. The ringed art is 120% of the tile, so it hangs 10% past each edge. */
 .line-tile { display: block; width: 100%; height: 100%; }
@@ -182,5 +187,4 @@ details[open]::details-content { height: auto; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, ::before, ::after { transition: none !important; animation: none !important; }
-  ::details-content { transition: none !important; }
 }
