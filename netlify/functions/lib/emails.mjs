@@ -9,7 +9,7 @@ const LINE_COLORS = {
   A: '#0039A6', C: '#0039A6', E: '#0039A6', SIR: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319',
   G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
 };
-const DARK_GLYPH = new Set(['L', 'N', 'Q', 'R', 'W']);
+const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
