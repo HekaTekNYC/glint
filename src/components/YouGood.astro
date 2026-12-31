@@ -6,24 +6,28 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 <section class="good" id="check" data-answer="idle" aria-busy="false" aria-labelledby="good-h">
   <div class="ask">
     <h1 id="good-h">You good?</h1>
-    <p class="sub" id="pick-label">Pick your train.</p>
+    <p class="sub">Glint is a new NYC subway app with live trains, MTA alerts and reports from other riders.</p>
+    <p class="lab" id="pick-label">Which train are we blaming today?</p>
     <div class="picker" role="group" aria-labelledby="pick-label">
       {lines.map((l) => (
         <button type="button" class="pick" data-line={l.id} data-color={l.color} aria-pressed="false" aria-label={lineName(l)}><LineTile id={l.id} /></button>
       ))}
     </div>
-    <p class="stop swap" id="good-stop" hidden></p>
   </div>
 
   <div class="card ans">
     <p class="ans-word swap" id="ans-word">…</p>
-    <p class="ans-why swap" id="ans-why">Pick your train to find out.</p>
+    <p class="ans-why swap" id="ans-why">Checking live trains.</p>
     <p class="stale" id="ans-stale" hidden>Train times may not be real time.</p>
-    <p class="ans-small swap" id="ans-small"></p>
-    <p class="ans-alert swap" id="ans-alert" hidden></p>
+    <p class="at swap"><span class="at-t" id="at-tile"><img src="/lines/line-6.svg" alt="" /></span><span id="good-stop">6 train</span></p>
     <div class="rows swap" id="good-rows"></div>
-    <a href="#join" class="cta ans-cta" data-umami-event="cta_click" data-umami-event-location="hero-card">Join the beta waitlist</a>
-    <p class="ans-more">Want this for your whole commute? <a href="#join">Join the beta waitlist.</a></p>
+    <div class="foot swap" id="ans-foot" hidden>
+      <p class="pill" id="ans-note"></p>
+      <div class="mta" id="ans-mta" hidden>
+        <button type="button" id="ans-open" aria-expanded="false" aria-controls="ans-drop"><span id="ans-open-text"></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg></button>
+        <div class="drop" id="ans-drop" hidden><div class="ans-alert" id="ans-alert" role="region" aria-label="MTA alerts" tabindex="0"></div></div>
+      </div>
+    </div>
   </div>
   <p class="visually-hidden" role="status" id="good-live"></p>
 </section>
@@ -33,9 +37,9 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   const box = $('check');
   const picks = [...document.querySelectorAll('.pick')];
   const WORDS = { yeah: 'Yeah.', kinda: 'Kinda.', no: 'Nope.', off: 'Not running.' };
-  const REFRESH_MS = 30000, KEEP_MS = 20000, STALE_SEC = 60, LABEL_GAP_MIN = 3;
+  const REFRESH_MS = 30000, KEEP_MS = 20000, STALE_SEC = 60, LABEL_GAP_MIN = matchMedia('(max-width: 380px)').matches ? 6 : 3;
   const recent = new Map();
-  let line = null, timer, request = 0;
+  let line = null, timer, request = 0, shownFor = null;
 
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
 
@@ -66,6 +70,23 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     }));
   }
 
+  function openAlert(open) {
+    $('ans-mta').dataset.open = String(open);
+    $('ans-open').setAttribute('aria-expanded', String(open));
+    $('ans-drop').hidden = !open;
+    if (open) $('ans-alert').scrollTop = 0;
+  }
+  $('ans-open').addEventListener('click', () => openAlert($('ans-drop').hidden));
+  // A click anywhere else closes it. Links that jump down the page don't, or the page would shrink mid-scroll and miss the spot.
+  document.addEventListener('click', (e) => {
+    if (!$('ans-drop').hidden && !$('ans-mta').contains(e.target) && !e.target.closest('a[href*="#"]')) openAlert(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('ans-drop').hidden) return;
+    openAlert(false);
+    $('ans-open').focus();
+  });
+
   /** Swaps everything in the card at once */
   function show(id, a) {
     const ok = Boolean(a), top = ok && (a.best ?? a);
@@ -78,16 +99,24 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     $('ans-stale').hidden = !(ok && a.feedAt && Date.now() / 1000 - a.feedAt > STALE_SEC);
 
     const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    const count = ok && (a.mta === null ? "Couldn't load MTA alerts" : a.mta.length ? `${a.mta.length} MTA alert${a.mta.length > 1 ? 's' : ''}` : 'No MTA alerts');
-    $('ans-small').textContent = ok ? `${count} · checked ${clock}` : '';
-    const alert = $('ans-alert');
-    alert.hidden = !a?.mta?.length;
-    alert.textContent = alert.hidden ? '' : (a.mtaAway ? 'Opposite direction. ' : '') + a.mta.map((m) => (m.planned ? 'Planned work: ' : '') + m.text).join('\n\n');
+    // The pill opens the MTA's own words. With nothing to read it's plain text, with no arrow.
+    const mta = a?.mta ?? [], live = mta.filter((m) => !m.planned).length;
+    const count = ok && (a.mta === null ? "Couldn't load MTA alerts" : live ? `${live} MTA alert${live > 1 ? 's' : ''}` : mta.length ? 'MTA planned work' : 'No MTA alerts');
+    $('ans-foot').hidden = !ok;
+    $('ans-note').textContent = $('ans-open-text').textContent = ok ? `${count} · checked ${clock}` : '';
+    $('ans-note').hidden = mta.length > 0;
+    $('ans-mta').hidden = !mta.length;
+    if (!mta.length || id !== shownFor) openAlert(false);
+    shownFor = id;
+    $('ans-alert').replaceChildren(...mta.flatMap((m) => [
+      el('p', 'head', (a.mtaAway ? 'Opposite direction. ' : '') + (m.planned ? 'Planned work: ' : '') + m.text),
+      ...(m.details ?? '').replaceAll(' accessibility icon', '').split('\n').filter(Boolean).map((t) => el('p', 'more', t)),
+    ]));
     drawRows(a);
 
     const stop = $('good-stop');
-    stop.hidden = !ok;
-    stop.textContent = ok ? a.station ?? a.heading : '';
+    $('at-tile').replaceChildren(Object.assign(new Image(), { src: `/lines/line-${id.toLowerCase()}.svg`, alt: '' }));
+    stop.textContent = `${pick.getAttribute('aria-label')}${a?.station ? ` at ${a.station}` : ''}`;
     box.setAttribute('aria-busy', 'false');
   }
 
@@ -113,10 +142,10 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     }
   }
 
-  function choose(id) {
+  function choose(id, picked = true) {
     line = id;
     picks.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.line === id)));
-    check(true);
+    check(picked);
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden) check(false); }, REFRESH_MS);
   }
@@ -126,21 +155,27 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && line) check(false); });
 
-  // A shared link opens straight to that train
+  // A shared link opens straight to that train. Otherwise the 6 is already checked, as an example. It isn't counted as a check.
   const start = new URLSearchParams(location.search).get('line');
   if (picks.some((p) => p.dataset.line === start)) choose(start);
+  else choose('6', false);
 </script>
 
 <style>
   .good { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; scroll-margin-top: 20px; }
   h1 { padding-top: 24px; white-space: nowrap; }
-  .sub { margin-top: 8px; font-size: 27px; line-height: 1.4; color: var(--t2); }
+  .sub { margin-top: 14px; max-width: 500px; font-size: 21px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
+  .lab { margin-top: 56px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+  .at { display: flex; align-items: center; gap: 10px; margin-top: 36px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+  .at-t, .at-t :global(img) { display: block; flex: none; width: 28px; height: 28px; }
+  .foot { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--line); }
+  .foot[hidden] { display: none; }
 
-  .picker { display: flex; flex-wrap: wrap; gap: 10px; max-width: 542px; margin-top: 32px; }
-  .pick { position: relative; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .picker { display: flex; flex-wrap: wrap; gap: 10px; max-width: 542px; margin-top: 12px; }
+  .pick { position: relative; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .18s ease; }
+  .pick:hover { transform: translateY(-2px); }
+  .pick:active { transform: scale(.92); }
   .pick::after { content: ''; position: absolute; inset: -4px; } /* 44px to tap */
-  .stop { display: inline-block; margin-top: 18px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); font-size: 15px; font-weight: 600; color: var(--t2); }
-  .stop[hidden] { display: none; }
 
   .good[data-answer='yeah'] { --tone: var(--good-yeah); }
   .good[data-answer='kinda'] { --tone: var(--good-kinda); }
@@ -151,7 +186,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .swap { transition: opacity .16s ease; }
   .good[aria-busy='true'] .swap { opacity: .45; }
 
-  .ans { margin-top: 24px; padding: 32px 34px; }
+  .ans { position: relative; display: flex; flex-direction: column; min-height: 477px; margin-top: 24px; padding: 32px 34px; } /* keeps its place while an answer loads */
   .ans-word { font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 700; color: var(--tone, var(--t1)); transition: color .2s; }
   .good[data-answer='idle'] .ans-word { color: var(--t3); }
   .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
@@ -159,41 +194,63 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .good[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
   .stale { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--t3); }
   .stale[hidden] { display: none; }
-  .ans-small { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--t3); }
-  .ans-small:empty { display: none; }
-  .ans-alert { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--mta); color: var(--mta-t); font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-  .ans-alert[hidden] { display: none; }
-  .ans-cta { margin-top: 28px; }
-  .ans-more { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--t3); }
+  /* The app's blue MTA pill */
+  .pill, .mta { border: 1px solid var(--pill-b); border-radius: 16px; background: var(--pill); color: var(--mta-t); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill { width: fit-content; padding: 5px 12px; }
+  .pill[hidden], .mta[hidden] { display: none; }
+  /* With an alert to read, the pill opens: it stretches across the card, then the text drops down out of it. Closing runs the other way. */
+  .mta { width: fit-content; transition: width .5s var(--glide) .36s; }
+  .mta[data-open='true'] { width: 100%; transition-delay: 0s; }
+  .mta button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 12px; border: 0; border-radius: 15px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: padding .5s var(--glide) .36s; }
+  .mta[data-open='true'] button { padding: 10px 16px; transition-delay: 0s; }
+  .mta button::after { content: ''; position: absolute; inset: -7px; } /* 44px to tap */
+  .mta[data-open='true'] button::after { inset: -4px 0 0; }
+  .mta svg { flex: none; transition: transform .6s var(--glide); }
+  .mta[data-open='true'] svg { transform: rotate(180deg); }
+  /* The drop slides to the height of the text, which stops at 200px and scrolls. Its text doesn't count toward the closed pill's width. */
+  .drop { contain: inline-size; height: auto; overflow: clip; border-radius: 0 0 15px 15px; transition: height .6s var(--glide) .3s, opacity .45s ease .42s, display .9s allow-discrete; }
+  .drop[hidden] { display: none; height: 0; opacity: 0; transition: height .5s var(--glide), opacity .3s ease, display .5s allow-discrete; }
+  @starting-style { .drop:not([hidden]) { height: 0; opacity: 0; } }
+  .ans-alert { box-sizing: border-box; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 16px 14px; font-size: 15px; line-height: 1.45; font-weight: 400; font-variant-numeric: normal; overflow-wrap: anywhere; }
+  .ans-alert:focus-visible { outline-offset: -3px; }
+  .ans-alert::-webkit-scrollbar { width: 12px; }
+  .ans-alert::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--pill-b) content-box; }
+  .ans-alert::-webkit-scrollbar-track { margin: 6px 0; }
+  .ans-alert :global(.head) { font-weight: 600; }
+  .ans-alert :global(.more) { margin-top: 7px; font-size: 14px; }
+  .ans-alert :global(p + .head) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--pill-b); }
 
   /* Two direction rows. The dashed parts are waits longer than 1.5 times the usual one. */
-  .rows { margin-top: 20px; }
+  .rows { margin: 20px 0 22px; }
   .rows:empty { display: none; }
   /* These are added by the script, so they need :global */
   .rows :global(.dir + .dir) { margin-top: 12px; }
   .rows :global(.dir[data-answer='yeah']) { --tone: var(--good-yeah); }
   .rows :global(.dir[data-answer='kinda']) { --tone: var(--good-kinda); }
   .rows :global(.dir[data-answer='no']) { --tone: var(--good-no); }
-  .rows :global(.dir-top) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.4; }
+  .rows :global(.dir-top) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.4; }
   .rows :global(.dir-label) { font-weight: 600; color: var(--t2); }
-  .rows :global(.dir-word) { font-weight: 700; color: var(--tone); }
+  .rows :global(.dir-word) { font-size: 19px; line-height: 21px; font-weight: 700; color: var(--tone); } /* 19px bold is the smallest size these colors read well at on white */
   .rows :global(.strip) { display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; }
-  .rows :global(.edge) { flex: none; font-size: 12px; line-height: 14px; color: var(--t3); }
-  .rows :global(.rail) { position: relative; flex: 1; height: 30px; margin-top: 6px; }
+  .rows :global(.edge) { flex: none; font-size: 14px; line-height: 16px; color: var(--t3); }
+  .rows :global(.rail) { position: relative; flex: 1; height: 32px; margin-top: 6px; }
   .rows :global(.rail)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--train); }
   .rows :global(.gap) { position: absolute; top: -1px; height: 5px; background: repeating-linear-gradient(90deg, var(--t3) 0 5px, transparent 5px 9px) center / 100% 2px no-repeat, var(--s1); }
   .rows :global(.dot) { position: absolute; top: -3.5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--train); box-shadow: 0 0 0 2px var(--s1); }
-  .rows :global(.t) { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 14px; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .rows :global(.dir-usual) { font-size: 12px; line-height: 1.4; color: var(--t3); }
+  .rows :global(.t) { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: 14px; line-height: 16px; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows :global(.dir-usual) { font-size: 14px; line-height: 1.4; color: var(--t3); }
 
   @media (max-width: 760px) {
     .good { grid-template-columns: minmax(0, 1fr); }
     h1 { padding-top: 0; }
-    .sub { margin-top: 4px; font-size: 18px; }
-    .picker { gap: 8px; margin-top: 22px; }
-    .ans { padding: 24px 22px; }
+    .sub { margin-top: 6px; font-size: 17px; }
+    .lab { margin-top: 32px; font-size: 16px; }
+    .picker { gap: 8px; margin-top: 10px; }
+    .ans { min-height: 434px; padding: 24px 22px; }
+    .at { margin-top: 30px; }
     .ans-word { font-size: 56px; }
     .ans-why { font-size: 17px; }
   }
+  @media (min-width: 761px) and (max-width: 1080px) { h1 { font-size: clamp(62px, 8.1vw, 88px); } .good { gap: 0 36px; } }
   @media (max-width: 350px) { h1 { font-size: 42px; } }
 </style>

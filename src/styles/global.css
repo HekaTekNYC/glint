@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: dark light;
+  --glide: cubic-bezier(.3, 0, .1, 1); /* eases in, then a long soft landing */
   --font: 'Inter Variable', -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bg: linear-gradient(180deg, #1b2142 0%, #0d1426 25%, #0d1426 30%, #1a1a44 73%, #0b1223 100%);
   --bg-solid: #0d1426;
@@ -11,11 +12,21 @@
   --s2: #1a2338;
   --line: #30384d;
   --ctl: #8592ac;
+  --fill: #26314f;
+  --edge: #3b4666;
+  --edge-on: #5d6a90;
   --inbg: #242e49;
   --os: #343f5d;
   --shadow: none;
-  --panel: #30375f;
+  --panel: #27305b;
+  --route: #6366f1;
+  --join: #1c2642;
+  --join-in: #1e2845;
+  --join-os: #2f3a5b;
+  --track: #424d83;
   --mta: #25466b;
+  --pill: #22345e;
+  --pill-b: #566fa2;
   --mta-t: #c3daff;
   --phone: #0a0f1c;
   --t1: #F8FAFC;
@@ -29,7 +40,7 @@
   --sel: rgba(165,180,252,0.18);
   --good-yeah: #34D399;
   --good-kinda: #fccc0a;
-  --good-no: #F87171;
+  --good-no: #FF6680;
   --good-blue: #7DA6FF;
 }
 
@@ -42,23 +53,32 @@
     --s2: #FFFFFF;
     --line: #dce3ec;
     --ctl: #8290a6;
+    --fill: #f8fafc;
+    --edge: #dce3ec;
+    --edge-on: #aebbcc;
     --inbg: #FFFFFF;
     --os: #eef2f7;
     --shadow: 0 1px 3px rgba(15,23,42,0.05);
     --panel: #e8eafd;
+    --join: #FFFFFF;
+    --join-in: #FFFFFF;
+    --join-os: #eef2f7;
+    --track: #c4c0ee;
     --mta: #e6effc;
+    --pill: #e0ebfc;
+    --pill-b: #9db3d2;
     --mta-t: #174397;
     --phone: #FFFFFF;
     --t1: #0F172A;
     --t2: #46566a;
     --t3: #526377;
     --acc: #4F46E5;
-    --err: #B42318;
-    --errbg: #FEF3F2;
+    --err: #D11A42;
+    --errbg: #FFF1F4;
     --sel: rgba(79,70,229,0.12);
-    --good-yeah: #166534;
-    --good-kinda: #92400E;
-    --good-no: #B42318;
+    --good-yeah: #0A9D4A;
+    --good-kinda: #E86100;
+    --good-no: #E11D48;
     --good-blue: #0039A6;
   }
 }
@@ -69,23 +89,32 @@
   --s2: #FFFFFF;
   --line: #dce3ec;
   --ctl: #8290a6;
+  --fill: #f8fafc;
+  --edge: #dce3ec;
+  --edge-on: #aebbcc;
   --inbg: #FFFFFF;
   --os: #eef2f7;
   --shadow: 0 1px 3px rgba(15,23,42,0.05);
   --panel: #e8eafd;
+  --join: #FFFFFF;
+  --join-in: #FFFFFF;
+  --join-os: #eef2f7;
+  --track: #c4c0ee;
   --mta: #e6effc;
+  --pill: #e0ebfc;
+  --pill-b: #9db3d2;
   --mta-t: #174397;
   --phone: #FFFFFF;
   --t1: #0F172A;
   --t2: #46566a;
   --t3: #526377;
   --acc: #4F46E5;
-  --err: #B42318;
-  --errbg: #FEF3F2;
+  --err: #D11A42;
+  --errbg: #FFF1F4;
   --sel: rgba(79,70,229,0.12);
-  --good-yeah: #166534;
-  --good-kinda: #92400E;
-  --good-no: #B42318;
+  --good-yeah: #0A9D4A;
+  --good-kinda: #E86100;
+  --good-no: #E11D48;
   --good-blue: #0039A6;
 }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -123,14 +152,20 @@ a { color: var(--acc); }
 
 .cta {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 54px; padding: 0 38px; border-radius: 8px; border: 0;
+  min-height: 54px; padding: 0 38px; border-radius: 12px; border: 0;
   background: var(--pri); color: #fff; font: inherit; font-weight: 700; font-size: 16px;
-  text-decoration: none; cursor: pointer;
+  text-decoration: none; cursor: pointer; transition: background-color .18s ease, transform .18s ease;
 }
+.cta:active { transform: scale(.98); }
 .cta:hover { background: var(--prih); }
 .cta[disabled] { opacity: .75; cursor: progress; }
 
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+/* Questions and extra details slide open where the browser can do it */
+:root { interpolate-size: allow-keywords; }
+details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .5s var(--glide), opacity .4s ease, content-visibility .5s allow-discrete; }
+details[open]::details-content { height: auto; opacity: 1; }
 
 /* Line tiles. The ringed art is 120% of the tile, so it hangs 10% past each edge. */
 .line-tile { display: block; width: 100%; height: 100%; }
@@ -140,5 +175,6 @@ a { color: var(--acc); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { transition: none !important; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+  ::details-content { transition: none !important; }
 }

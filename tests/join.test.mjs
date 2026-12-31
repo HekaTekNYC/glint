@@ -46,7 +46,7 @@ test('lines are saved and emailed in the order they were ranked', async () => {
   const row = JSON.parse(calls.find((c) => c.method === 'POST' && c.url.includes('/waitlist')).body);
   assert.equal(row.primary_line, 'L');
   assert.deepEqual(row.other_lines, ['6', '4']);
-  assert.ok(JSON.parse(calls.find((c) => c.url.includes('resend')).body).text.includes('Lines you ride most: 1st: L, 2nd: 6, 3rd: 4'));
+  assert.ok(JSON.parse(calls.find((c) => c.url.includes('resend')).body).text.includes('Main line: L\nAlso rides: 6, 4\n'));
 });
 
 test('a failed email is reported, and the sign-up is still saved', async () => {
@@ -102,8 +102,16 @@ test('the sign-up limit is on, with the path Netlify needs', () => {
 
 test('the email uses the one app name and leaves no gap without a mailing address', () => {
   const m = waitlistConfirmation({ lines: ['6'], times: [], os: 'ios', shareUrl: 'https://s.test', mailingAddress: '', siteUrl: 'https://s.test' });
-  assert.equal(m.subject, `You're on the ${NAME} beta waitlist`);
-  assert.ok(m.text.includes('Hekatek LLC\n'));
-  assert.ok(m.html.includes('Hekatek LLC<br>'));
+  assert.equal(m.subject, "You're on the list. No transfer required.");
+  assert.ok(m.text.includes(`joined the ${NAME} beta waitlist`));
+  assert.ok(m.text.endsWith('Hekatek LLC'));
+  assert.ok(m.html.includes('Hekatek LLC</p>'));
   assert.ok(!m.html.includes('undefined') && !m.html.includes('${'));
+});
+
+test('every picture in the email is attached, and only those', () => {
+  const m = waitlistConfirmation({ lines: ['6'], times: [], os: 'ios', shareUrl: 'https://s.test', mailingAddress: '', siteUrl: 'https://s.test' });
+  const used = [...m.html.matchAll(/src="cid:([^"]+)"/g)].map((x) => x[1]).sort();
+  assert.deepEqual(used, m.attachments.map((a) => a.content_id).sort());
+  assert.ok(m.attachments.every((a) => a.content.length > 1000));
 });
