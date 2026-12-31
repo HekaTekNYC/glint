@@ -209,14 +209,15 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     opts.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
     toggleList(false);
   };
-  opener.addEventListener('click', () => toggleList(!isOpen()));
+  opener.addEventListener('click', () => { opener.focus(); toggleList(!isOpen()); }); // Safari doesn't focus a clicked button by itself
   list.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps focus
   opts.forEach((o, i) => { o.addEventListener('click', () => pickSource(o)); o.addEventListener('mousemove', () => { if (at !== i) point(i); }); });
-  opener.addEventListener('blur', () => toggleList(false));
+  // Closes once a click elsewhere is finished. Closing on the press would move the page, and the click would miss what you aimed at.
+  document.addEventListener('click', (e) => { if (!$('source-drop').contains(e.target)) toggleList(false); }, true);
   opener.addEventListener('keydown', (e) => {
     const open = isOpen(), last = opts.length - 1;
     if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickSource(opts[at]); }
-    else if (open && e.key === 'Escape') toggleList(false);
+    else if (open && (e.key === 'Escape' || e.key === 'Tab')) toggleList(false);
     else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
       e.preventDefault();
       if (!open) toggleList(true);
