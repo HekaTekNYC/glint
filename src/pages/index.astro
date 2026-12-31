@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import YouGood from '../components/YouGood.astro';
+import Social from '../components/Social.astro';
 import WaitlistForm from '../components/WaitlistForm.astro';
 import { SCREENS, FAQ } from '../data/content.js';
 import { NAME } from '../data/site.mjs';
@@ -73,6 +74,8 @@ import { NAME } from '../data/site.mjs';
         </details>
       ))}
     </section>
+
+    <Social />
   </main>
 </Base>
 
@@ -160,7 +163,7 @@ import { NAME } from '../data/site.mjs';
     :is(.app, .us, .faq)::before { content: ''; position: absolute; left: -51px; width: 6px; background: var(--route); }
     .app::before { top: 63px; bottom: -49px; }
     .us::before { top: -1px; bottom: -120px; background: linear-gradient(var(--route) 119px, transparent 0 139px, var(--route) 0); } /* the gap is the inside of the station */
-    .faq::before { top: -100px; height: 109px; }
+    .faq::before { top: -100px; bottom: 0; background: linear-gradient(var(--route) 109px, transparent 0 129px, var(--route) 0); } /* carries on down to Follow us */
     :is(.app, .us, .faq)::after { content: ''; position: absolute; left: -59px; width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--route); }
     .app::after { top: 42px; }
     .us { align-items: flex-start; }

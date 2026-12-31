@@ -14,6 +14,37 @@
   to = "/.netlify/functions/good"
   status = 200
 
+# Short links for our social pages. The tags tell us which one a sign-up came from.
+[[redirects]]
+  from = "/ig"
+  to = "/?utm_source=instagram&utm_medium=bio"
+  status = 302
+
+[[redirects]]
+  from = "/tt"
+  to = "/?utm_source=tiktok&utm_medium=bio"
+  status = 302
+
+[[redirects]]
+  from = "/x"
+  to = "/?utm_source=x&utm_medium=bio"
+  status = 302
+
+[[redirects]]
+  from = "/fb"
+  to = "/?utm_source=facebook&utm_medium=bio"
+  status = 302
+
+[[redirects]]
+  from = "/li"
+  to = "/?utm_source=linkedin&utm_medium=bio"
+  status = 302
+
+[[redirects]]
+  from = "/r"
+  to = "/?utm_source=reddit&utm_medium=post"
+  status = 302
+
 [[headers]]
   for = "/*"
   [headers.values]
