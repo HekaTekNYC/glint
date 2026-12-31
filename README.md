@@ -43,7 +43,7 @@ Run `npm run launch-check`. It lists what's missing and never prints a setting's
 
 ## How the form works
 
-- Required: email, phone (iPhone or Android), 1 to 3 lines, ranked (1st is `primary_line`, 2nd and 3rd are `other_lines` in order). Optional: when you ride, how you heard about us, news opt-in (unchecked by default).
+- Required: email, phone (iPhone or Android), 1 to 3 lines, ranked (1st is `primary_line`, 2nd and 3rd are `other_lines` in order), how often you ride (`ride_frequency`: `daily`, `most`, `some` or `less`). Optional: when you ride, how you heard about us, news opt-in (unchecked by default).
 - Errors show at the top and under each field, and nothing typed is lost.
 - The button locks while sending, so a double click can't send twice.
 - The same email signing up again gets the same success screen and no second email, unless the first one never went out.

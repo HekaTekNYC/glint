@@ -24,6 +24,10 @@ export const TIMES = [
   ['late', 'Late night'], ['wk', 'Weekends'], ['var', 'Variable schedule'],
 ];
 
+export const OFTEN = [
+  ['daily', 'Every day'], ['most', 'Most days'], ['some', 'A few days a week'], ['less', 'Less often'],
+];
+
 export const SOURCES = [
   ['reddit', 'Reddit'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'],
   ['friend', 'Friend or coworker'], ['community', 'NYC community group'],
@@ -40,7 +44,7 @@ export const SCREENS = [
 ];
 
 export const FAQ = [
-  { q: 'When can I get the app?', a: "We're inviting testers in small groups first. If you're picked, we'll email you how to install it." },
+  { q: 'When can I get the app?', a: "Soon. We're letting riders in a few at a time. When it's your turn, we'll email you with instructions on how to install it." },
   { q: 'Is this part of the MTA?', a: "No. We use their API, but we're independently owned and operated. Different people. Different inbox." },
   { q: 'What do you do with my email?', a: `We use it to contact you about testing ${NAME} and send updates if you opted in. Your inbox has suffered enough.` },
   { q: `Is ${NAME} the final name?`, a: `${NAME} is our working name. Like your train, it may be rerouted. If it changes, we'll email you.` },

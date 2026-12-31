@@ -7,6 +7,7 @@ import { waitlistConfirmation } from './lib/emails.mjs';
 
 const LINES = new Set(['1','2','3','4','5','6','7','A','B','C','D','E','F','G','J','L','M','N','Q','R','S','W','Z','SIR','other']);
 const TIMES = new Set(['am', 'pm', 'mid', 'late', 'wk', 'var']);
+const OFTEN = new Set(['daily', 'most', 'some', 'less']);
 const SOURCES = new Set(['reddit', 'instagram', 'tiktok', 'friend', 'community', 'search', 'other']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,6 +30,7 @@ function validate(b) {
   const utm = b.utm && typeof b.utm === 'object' ? b.utm : {};
   return {
     email, os: b.os, lines, times, source,
+    often: OFTEN.has(b.often) ? b.often : null,
     news: b.news === true,
     ref: clean(b.ref, 12),
     utm_source: clean(utm.utm_source), utm_medium: clean(utm.utm_medium), utm_campaign: clean(utm.utm_campaign),
@@ -62,7 +64,13 @@ async function insert(d) {
       ride_times: d.times, source: d.source, news_opt_in: d.news, ref_code: newRefCode(),
       referred_by: d.ref, utm_source: d.utm_source, utm_medium: d.utm_medium, utm_campaign: d.utm_campaign,
     };
-    const res = await db('waitlist', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+    const save = (r) => db('waitlist', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(r) });
+    let res = await save(d.often ? { ...row, ride_frequency: d.often } : row);
+    // If the database can't take the ride_frequency answer yet, save everything else rather than lose the sign-up
+    if (res.status === 400 && d.often) {
+      console.error('ride_frequency was not saved: run the ride_frequency migrations');
+      res = await save(row);
+    }
     if (res.ok) return (await res.json())[0];
     if (res.status === 409) {
       // Same email arrived at the same moment, or a ref code clash: check which.
@@ -78,7 +86,7 @@ async function insert(d) {
 async function sendConfirmation(row, d, shareUrl) {
   if (!env('RESEND_API_KEY') || !env('EMAIL_FROM')) return false;
   const { subject, html, text, attachments } = waitlistConfirmation({
-    lines: d.lines, times: d.times, os: d.os, shareUrl,
+    lines: d.lines, often: d.often, times: d.times, os: d.os, shareUrl,
     mailingAddress: env('MAILING_ADDRESS'), siteUrl: env('SITE_URL'),
   });
   const res = await fetch('https://api.resend.com/emails', {

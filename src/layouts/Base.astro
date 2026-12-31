@@ -47,8 +47,9 @@ const shareImage = new URL('/share.png', Astro.site).href;
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="You good? Check your subway line before you go." />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- exclude-search keeps the ?line= someone picks out of Umami, as the privacy page promises. With exclude-hash, one open tab is one page view, whatever they tap. -->
     {umamiSrc && umamiId && (
-      <script is:inline defer src={umamiSrc} data-website-id={umamiId} data-do-not-track="true"></script>
+      <script is:inline defer src={umamiSrc} data-website-id={umamiId} data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true"></script>
     )}
   </head>
   <body>
@@ -60,7 +61,7 @@ const shareImage = new URL('/share.png', Astro.site).href;
           <span class="tag subtle">The NYC subway, with riders</span>
         </a>
         <div class="header-actions">
-          <a class="cta small" href="/#join" data-umami-event="cta_click" data-umami-event-location="header">I want in</a>
+          <a class="cta small" href={Astro.url.pathname === '/' ? '#join' : '/#join'} data-umami-event="cta_click" data-umami-event-location="header">I want in</a>
           <ThemeToggle />
         </div>
       </header>

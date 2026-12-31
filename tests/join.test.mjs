@@ -115,3 +115,26 @@ test('every picture in the email is attached, and only those', () => {
   assert.deepEqual(used, m.attachments.map((a) => a.content_id).sort());
   assert.ok(m.attachments.every((a) => a.content.length > 1000));
 });
+
+test('how often someone rides is saved and emailed', async () => {
+  await post({ ...good, often: 'daily' });
+  assert.equal(JSON.parse(calls.find((c) => c.method === 'POST' && c.url.includes('/waitlist')).body).ride_frequency, 'daily');
+  assert.ok(JSON.parse(calls.find((c) => c.url.includes('resend')).body).text.includes('How often: Every day\n'));
+});
+
+test('a made-up answer for how often is dropped', async () => {
+  await post({ ...good, often: 'hourly' });
+  assert.equal('ride_frequency' in JSON.parse(calls.find((c) => c.method === 'POST' && c.url.includes('/waitlist')).body), false);
+});
+
+test('a sign-up still goes through before the ride_frequency column exists', async () => {
+  const before = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'POST' && init.body?.includes('ride_frequency')) { calls.push({ url: String(url), method: 'POST', body: init.body }); return reply(400, { code: 'PGRST204' }); }
+    return before(url, init);
+  };
+  const res = await post({ ...good, often: 'daily' });
+  assert.equal(res.status, 200);
+  assert.equal(inserts(), 2);
+  assert.equal(mails(), 1);
+});

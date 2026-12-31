@@ -10,6 +10,7 @@ const LINE_COLORS = {
   G: '#6CBE45', J: '#996633', Z: '#996633', L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183',
 };
 const DARK_GLYPH = new Set(['N', 'Q', 'R', 'W']);
+const OFTEN_LABELS = { daily: 'Every day', most: 'Most days', some: 'A few days a week', less: 'Less often' };
 const TIME_LABELS = { am: 'Morning rush', pm: 'Evening rush', mid: 'Midday', late: 'Late night', wk: 'Weekends', var: 'Variable schedule' };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,7 +26,7 @@ function tile(id) {
 
 const picture = (name, content) => ({ filename: `${name}.png`, content, content_type: 'image/png', content_id: name });
 
-export function waitlistConfirmation({ lines, times, os, shareUrl, mailingAddress, siteUrl }) {
+export function waitlistConfirmation({ lines, often, times, os, shareUrl, mailingAddress, siteUrl }) {
   const phone = os === 'ios' ? 'iPhone' : 'Android';
   const [main, ...also] = lines;
   const word = (l) => (l === 'other' ? 'Other' : l);
@@ -104,16 +105,15 @@ ${panel(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 <!--[if !mso]><!--><div class="patch-dark" style="display:none;max-height:0;overflow:hidden;">${patch('patch-dark')}</div><!--<![endif]-->
 </td>
 <td class="stack" valign="middle">
-${h2('Earn your Founding Rider pass. Free.')}
-${p('Finally, something you can earn just by putting up with your commute.', { size: 16, gap: 10 })}
-${p(`Use ${NAME} on <strong>10 different days</strong> during the beta and submit <strong>5 reports or votes</strong> to earn your Founding Rider pass.`, { size: 16, gap: 10, ...strong })}
-${p("You'll get a numbered founder badge, an exclusive avatar, early access and a vote on what we build next.", { size: 15, gap: 0 })}
+${h2('Earn your Founding Rider patch.')}
+${p(`Ride with ${NAME} at rush hour on <strong>10 different days</strong>. Then get <strong>3 of your reports confirmed</strong> by other riders, or <strong>answer 10 of our quick questions</strong>. The patch goes on your You page.`, { size: 16, gap: 0, ...strong })}
 </td></tr></table>`)}
 
 ${panel(`${label('What you told us')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
 ${answer('Main line', tile(main))}
 ${also.length ? answer('Also rides', also.map(tile).join('')) : ''}
+${OFTEN_LABELS[often] ? answer('How often', OFTEN_LABELS[often]) : ''}
 ${answer('Usually rides', esc(timesText))}
 ${answer('Phone', phone)}
 </table>
@@ -163,14 +163,12 @@ WHAT HAPPENS NEXT
 3. Ride like you normally do, report what you see and tell us what needs fixing.
 No need to refresh your inbox every three minutes. We'll come to you.
 
-EARN YOUR FOUNDING RIDER PASS. FREE.
-Finally, something you can earn just by putting up with your commute.
-Use ${NAME} on 10 different days during the beta and submit 5 reports or votes to earn your Founding Rider pass.
-You'll get a numbered founder badge, an exclusive avatar, early access and a vote on what we build next.
+EARN YOUR FOUNDING RIDER PATCH.
+Ride with ${NAME} at rush hour on 10 different days. Then get 3 of your reports confirmed by other riders, or answer 10 of our quick questions. The patch goes on your You page.
 
 WHAT YOU TOLD US
 Main line: ${word(main)}
-${also.length ? `Also rides: ${also.map(word).join(', ')}\n` : ''}Usually rides: ${timesText}
+${also.length ? `Also rides: ${also.map(word).join(', ')}\n` : ''}${OFTEN_LABELS[often] ? `How often: ${OFTEN_LABELS[often]}\n` : ''}Usually rides: ${timesText}
 Phone: ${phone}
 Something look wrong? Just reply. We know a couple of people who can fix it.
 

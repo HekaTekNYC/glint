@@ -8,7 +8,7 @@ export const NAME = 'Glint';
 export const SUPPORT_EMAIL = 'support@hekateknyc.com';
 
 /** Set to true only once Kat and Celeste have both read the privacy, terms and support pages. */
-export const LEGAL_APPROVED = false;
+export const LEGAL_APPROVED = true;
 
 /** Shown on the privacy and terms pages. Update it when their words change. */
 export const LEGAL_UPDATED = 'December 30, 2026';

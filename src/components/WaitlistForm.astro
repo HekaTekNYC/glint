@@ -1,5 +1,5 @@
 ---
-import { LINES, LINE_ORDER, lineName, TIMES, SOURCES } from '../data/content.js';
+import { LINES, LINE_ORDER, lineName, TIMES, OFTEN, SOURCES } from '../data/content.js';
 import { NAME } from '../data/site.mjs';
 import LineTile from './LineTile.astro';
 const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
@@ -14,11 +14,11 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
     <div class="field">
       <label for="email">Email address <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></label>
-      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-err" required />
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required />
       <p class="err" id="email-err" hidden>Enter an email address, like name@example.com</p>
     </div>
 
-    <fieldset class="field">
+    <fieldset class="field" id="os-field">
       <legend>Phone <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
       <div class="two" id="os-group">
         <button type="button" class="chip os" data-os="ios" aria-pressed="false">iPhone</button>
@@ -27,7 +27,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <p class="err" id="os-err" hidden>Choose iPhone or Android</p>
     </fieldset>
 
-    <fieldset class="field">
+    <fieldset class="field" id="line-field" aria-describedby="line-summary">
       <legend>Lines you ride most <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
       <p class="hint live" id="line-summary" aria-live="polite">Pick up to 3, starting with the one you ride most.</p>
       <div class="lines" id="line-group">
@@ -42,8 +42,18 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       <p class="err" id="line-err" hidden>Pick at least one line, or Other</p>
     </fieldset>
 
+    <fieldset class="field" id="often-field">
+      <legend>How often do you ride? <span aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
+      <div class="often" id="often-group">
+        {OFTEN.map(([id, label]) => (
+          <button type="button" class="chip" data-often={id} aria-pressed="false">{label}</button>
+        ))}
+      </div>
+      <p class="err" id="often-err" hidden>Choose how often you ride</p>
+    </fieldset>
+
     <details class="extra">
-      <summary><span>Optional commute details</span><span class="plus" aria-hidden="true">+</span></summary>
+      <summary><span class="extra-t"><strong>Want riders on your schedule?</strong><span>Two quick questions. Optional.</span></span><span class="plus" aria-hidden="true">+</span></summary>
       <div class="extra-in">
         <fieldset class="field">
           <legend>When do you usually ride?</legend>
@@ -55,11 +65,17 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
         </fieldset>
     
         <div class="field">
-          <label for="source">How did you hear about us?</label>
-          <select id="source" name="source">
-            <option value="">Choose one</option>
-            {SOURCES.map(([v, l]) => <option value={v}>{l}</option>)}
-          </select>
+          <span class="q" id="source-label">How did you hear about us?</span>
+          <div class="drop" id="source-drop">
+            <button type="button" id="source-open" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="source-list" aria-labelledby="source-label source-text">
+              <span id="source-text">Choose one</span>
+              <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+            </button>
+            <div class="list" id="source-list" role="listbox" aria-labelledby="source-label" hidden>
+              {SOURCES.map(([v, l]) => <div class="opt" role="option" id={`source-${v}`} data-value={v} aria-selected="false">{l}</div>)}
+            </div>
+          </div>
+          <input type="hidden" id="source" name="source" value="" />
         </div>
       </div>
     </details>
@@ -103,7 +119,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
 
 <script>
   const form = document.getElementById('waitlist');
-  const state = { os: null, lines: [], times: new Set() };
+  const state = { os: null, often: null, lines: [], times: new Set() };
   const $ = (id) => document.getElementById(id);
   const MAX = 3;
 
@@ -114,6 +130,13 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       form.querySelectorAll('.os').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     })
   );
+
+  // How often
+  const oftenBtns = [...form.querySelectorAll('[data-often]')];
+  oftenBtns.forEach((b) => b.addEventListener('click', () => {
+    state.often = b.dataset.often;
+    oftenBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  }));
 
   // Lines: up to 3, ranked in the order they're picked. Taking one out moves the rest up.
   const RANKS = ['1st', '2nd', '3rd'];
@@ -130,7 +153,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       b.setAttribute('aria-label', b.dataset.name + (i >= 0 ? `, your ${RANKS[i]} choice` : ''));
     });
     const names = state.lines.map((id) => (id === 'other' ? 'Other' : id));
-    $('line-summary').textContent = names.length
+    $('line-summary').textContent = full ? 'That’s 3. Tap one to remove it.' : names.length
       ? names.map((n, i) => `${RANKS[i]}: ${n}`).join(' · ')
       : 'Pick up to 3, starting with the one you ride most.';
   }
@@ -161,14 +184,61 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     })
   );
 
+  // "How did you hear": a menu that opens out of its own box. Arrow keys, Home, End, letters, Enter and Escape work like a normal menu.
+  const opener = $('source-open'), list = $('source-list'), opts = [...list.children];
+  let at = -1, typed = '', typedAt = 0;
+  const point = (i) => {
+    at = i;
+    opts.forEach((o, n) => o.classList.toggle('on', n === i));
+    if (i < 0) opener.removeAttribute('aria-activedescendant');
+    else opener.setAttribute('aria-activedescendant', opts[i].id);
+  };
+  const toggleList = (open) => {
+    list.hidden = !open;
+    opener.setAttribute('aria-expanded', String(open));
+    point(open ? Math.max(0, opts.findIndex((o) => o.dataset.value === $('source').value)) : -1);
+  };
+  const pickSource = (o) => {
+    $('source').value = o.dataset.value;
+    $('source-text').textContent = o.textContent;
+    opts.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
+    toggleList(false);
+  };
+  opener.addEventListener('click', () => toggleList(list.hidden));
+  list.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps focus
+  opts.forEach((o, i) => { o.addEventListener('click', () => pickSource(o)); o.addEventListener('mousemove', () => { if (at !== i) point(i); }); });
+  opener.addEventListener('blur', () => toggleList(false));
+  opener.addEventListener('keydown', (e) => {
+    const open = !list.hidden, last = opts.length - 1;
+    if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickSource(opts[at]); }
+    else if (open && e.key === 'Escape') toggleList(false);
+    else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      if (!open) toggleList(true);
+      else point({ ArrowDown: Math.min(last, at + 1), ArrowUp: Math.max(0, at - 1), Home: 0, End: last }[e.key]);
+    } else if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      typed = Date.now() - typedAt < 700 ? typed + e.key.toLowerCase() : e.key.toLowerCase();
+      typedAt = Date.now();
+      const i = opts.findIndex((o) => o.textContent.toLowerCase().startsWith(typed));
+      if (i >= 0) { if (!open) toggleList(true); point(i); }
+    }
+  });
+
   const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
   function showErrors(moveFocus = true) {
     const email = $('email');
-    const bad = { email: !emailOk(email.value.trim()), os: !state.os, line: state.lines.length === 0 };
+    const bad = { email: !emailOk(email.value.trim()), os: !state.os, line: state.lines.length === 0, often: !state.often };
     email.setAttribute('aria-invalid', String(bad.email));
     $('email-err').hidden = !bad.email;
     $('os-err').hidden = !bad.os;
     $('line-err').hidden = !bad.line;
+    $('often-err').hidden = !bad.often;
+    // Each message is read out with its own question, and only while it's showing
+    const describe = (id, ids) => (ids ? $(id).setAttribute('aria-describedby', ids) : $(id).removeAttribute('aria-describedby'));
+    describe('email', bad.email && 'email-err');
+    describe('os-field', bad.os && 'os-err');
+    describe('often-field', bad.often && 'often-err');
+    describe('line-field', bad.line ? 'line-summary line-err' : 'line-summary');
     const n = Object.values(bad).filter(Boolean).length;
     const sum = $('err-summary');
     sum.hidden = n === 0;
@@ -208,6 +278,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
       email: $('email').value.trim(),
       os: state.os,
       lines: state.lines,
+      often: state.often,
       times: [...state.times],
       source: $('source').value || null,
       news: $('news').checked,
@@ -263,36 +334,49 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   form { display: flex; flex-direction: column; gap: 22px; }
   .intro { display: flex; flex-direction: column; gap: 2px; }
   .intro h3, .done-title { font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; font-weight: 600; }
-  .intro p { font-size: 14px; line-height: 1.45; color: var(--t2); }
+  .intro p { font-size: 15px; line-height: 1.45; color: var(--t2); }
   form[hidden] { display: none; }
   .err[hidden], .summary[hidden] { display: none; }
   .field { display: block; border: 0; margin: 0; padding: 0; min-width: 0; }
   /* One rule for every label, so each sits 8px above its answer in every browser */
-  .field > label, legend { display: block; float: none; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-  .hint { margin: -8px 0 8px; font-size: 14px; line-height: 1.5; color: var(--t3); }
+  .field > label, .q, legend { display: block; float: none; margin: 0 0 8px; padding: 0; font-size: 17px; line-height: 22px; font-weight: 600; }
+  .hint { margin: -6px 0 8px; text-wrap: balance; font-size: 15px; line-height: 1.5; color: var(--t3); }
   .err { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--err); }
   .summary { border-radius: 12px; border: 2px solid var(--err); background: var(--errbg); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
-  input[type='email'], select, .share-input {
+  input[type='email'], .share-input {
     width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--edge);
     background: var(--fill); color: var(--t1); font: inherit; font-size: 16px;
   }
   input::placeholder { color: var(--t3); opacity: 1; }
-  select { appearance: none; padding-right: 40px; cursor: pointer; background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238592ac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") right 14px center / 14px no-repeat; }
-  select option { color: #0F172A; }
-  input[type='email']:hover, select:hover { border-color: var(--edge-on); }
-  input[type='email']:focus, select:focus { border-color: var(--acc); }
+  /* The menu is one box: it grows downward and the choices open out of it */
+  .drop { border: 1px solid var(--edge); border-radius: 12px; background: var(--fill); overflow: clip; transition: border-color .18s ease; }
+  .drop:hover { border-color: var(--edge-on); }
+  .drop:has([aria-expanded='true']), .drop:has(button:focus-visible) { border-color: var(--acc); }
+  .drop button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; padding: 9px 14px; border: 0; border-radius: 11px; background: none; color: var(--t1); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .drop button:focus-visible { outline-offset: -3px; }
+  .drop svg { flex: none; color: var(--t3); transition: transform .3s var(--glide); }
+  .drop [aria-expanded='true'] svg { transform: rotate(180deg); }
+  .list { height: auto; overflow: clip; padding: 6px; border-top: 1px solid var(--line); transition: height .35s var(--glide), padding .35s var(--glide), opacity .25s ease, display .35s allow-discrete; }
+  .list[hidden] { display: none; height: 0; padding-block: 0; opacity: 0; }
+  @starting-style { .list:not([hidden]) { height: 0; padding-block: 0; opacity: 0; } }
+  .opt { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px; border-radius: 8px; font-size: 16px; line-height: 1.35; cursor: pointer; }
+  .opt.on { background: var(--btn); }
+  .opt[aria-selected='true'] { font-weight: 600; }
+  .opt[aria-selected='true']::after { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
+  input[type='email']:hover { border-color: var(--edge-on); }
+  input[type='email']:focus { border-color: var(--acc); }
   input[type='email'][aria-invalid='true'] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .times, .often { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .often { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Every train keeps its place when one is picked */
-  .lines { display: grid; grid-template-columns: repeat(12, 36px) 64px; gap: 12px 10px; padding-bottom: 6px; } /* same tiles as the train picker up top */
+  .lines { display: grid; grid-template-columns: repeat(12, 36px) 64px; gap: 16px 10px; padding-bottom: 6px; } /* same tiles as the train picker up top */
   .chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 48px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--edge);
-    background: var(--fill); color: var(--t1); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    min-height: 48px; padding: 6px 4px; border-radius: 12px; border: 1px solid transparent; /* a solid fill instead of an outline, like the app */
+    background: var(--btn); color: var(--t1); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
   }
-  .chip.os { font-size: 16px; }
-  .chip:not([aria-pressed='true'], :disabled):hover { border-color: var(--edge-on); }
+  .chip:not([aria-pressed='true'], .line, :disabled):hover, .chip.line.other:not([aria-pressed='true'], :disabled):hover { background: var(--btn-on); }
   .chip:not(.line)[aria-pressed='true']::before { content: '\2713'; content: '\2713' / ''; font-weight: 800; color: var(--acc); }
   .chip[aria-pressed='true'] { border-color: var(--acc); background: var(--sel); box-shadow: inset 0 0 0 1px var(--acc); }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
@@ -300,22 +384,28 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .chip.line::after { content: ''; position: absolute; inset: -5px; } /* a bigger area to tap */
   .chip.line[aria-pressed='true'] { background: none; box-shadow: none; }
   .chip.line:nth-child(13) { grid-column: 1; } /* 12 lines a row, then Other at the end of the second */
-  .chip.line.other { height: 36px; aspect-ratio: auto; border: 1px solid var(--edge); border-radius: 10px; background: var(--fill); font-size: 14px; }
+  .chip.line.other { height: 36px; aspect-ratio: auto; border: 1px solid transparent; border-radius: 10px; background: var(--btn); font-size: 14px; }
+  .chip.line.other[aria-pressed='true'] { border-color: var(--acc); background: var(--sel); box-shadow: inset 0 0 0 1px var(--acc); }
   .rank { position: absolute; left: 50%; bottom: -11px; z-index: 1; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--pri); color: #fff; font-size: 11px; line-height: 16px; font-weight: 700; }
   .rank[hidden] { display: none; }
   .check { display: flex; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--t2); cursor: pointer; }
   .check input { flex: none; width: 18px; height: 18px; margin: 0; appearance: none; border-radius: 4px; border: 1px solid var(--ctl); background: var(--inbg) center / 14px no-repeat; cursor: pointer; }
   .check input:checked { border-color: var(--pri); background-color: var(--pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E"); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .check { margin: -10px 0 -4px; }
+  .check { margin: -4px 0; }
   .submit { align-self: stretch; min-height: 52px; }
   .privacy { font-size: 14px; line-height: 1.5; margin-top: -10px; color: var(--t3); }
-  .privacy a { padding: 12px 0; color: inherit; text-underline-offset: 2px; }
-  .extra summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: -12px 0; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--acc); }
+  .privacy a { white-space: nowrap; padding: 12px 0; color: inherit; text-underline-offset: 2px; }
+  .extra { border-radius: 14px; background: var(--sel); }
+  .extra summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 14px 18px; border-radius: 14px; list-style: none; cursor: pointer; }
+  .extra .chip:not([aria-pressed='true']) { background: var(--s1); } /* stands out from the tinted box */
+  .extra .chip:not([aria-pressed='true']):hover { background: var(--btn-on); }
+  .extra-t { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.4; color: var(--t2); }
+  .extra-t strong { font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--t1); }
   .extra summary::-webkit-details-marker { display: none; }
-  .plus { font-size: 20px; line-height: 1; transition: transform .22s ease; }
+  .plus { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--pri); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; transition: transform .22s ease; }
   .extra[open] .plus { transform: rotate(45deg); }
-  .extra-in { display: flex; flex-direction: column; gap: 22px; padding: 22px 0 6px; }
+  .extra-in { display: flex; flex-direction: column; gap: 22px; padding: 8px 18px 20px; }
   #done { display: flex; flex-direction: column; gap: 14px; outline: none; }
   #done[hidden] { display: none; }
   .share { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
@@ -338,7 +428,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   @container (max-width: 349px) { .lines { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
   /* Motion: quick and soft, and off for anyone who asks for less of it */
-  .chip, input, select { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease, transform .18s ease; }
+  .chip, input { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease, transform .18s ease; }
   .chip:active:not(:disabled) { transform: scale(.96); }
   .chip.line:not(.other, :disabled):hover { transform: translateY(-2px); }
   .chip.line:not(.other, :disabled):active { transform: scale(.92); }

@@ -30,7 +30,6 @@ import { NAME } from '../data/site.mjs';
         <span id="shot-n" aria-live="polite">1 of {SCREENS.length}</span>
       </div>
       </div>
-      <p class="note">App preview · example reports</p>
     </section>
 
     <section class="us" aria-label="Who makes it">
@@ -107,10 +106,10 @@ import { NAME } from '../data/site.mjs';
   figure { margin: 0; }
   .phone { width: 264px; max-width: 100%; margin: 0 auto; }
   .phone img { width: 100%; height: auto; }
-  figcaption { margin-top: 12px; }
+  figcaption { margin-top: 12px; text-align: center; }
   figcaption h3 { font-size: 24px; line-height: 1.35; letter-spacing: -0.01em; }
-  figcaption p { margin-top: 4px; max-width: 380px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
-  .note { margin-top: 8px; text-align: right; font-size: 14px; line-height: 1.5; color: var(--t3); }
+  figcaption p { margin: 4px auto 0; max-width: 380px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: balance; }
+  .note { margin-top: 20px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--t3); }
   .dk { display: block; }
   .lt { display: none; }
   :global(:root[data-theme='light']) .lt { display: block; }
@@ -135,11 +134,11 @@ import { NAME } from '../data/site.mjs';
   .up img { position: absolute; right: 26px; bottom: 32px; z-index: 1; width: 176px; height: auto; transform: rotate(-6deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
   /* One line at every width: the text sizes itself to the room it has */
   .up h2 { container-type: inline-size; }
-  .up h2 span { font-size: min(42px, 10.2cqi); line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+  .up h2 span { font-size: min(42px, 10.2cqi); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
   .invite h3 { margin-top: 20px; font-size: 25px; line-height: 1.35; letter-spacing: -0.015em; }
   .invite p { margin-top: 20px; font-size: 18px; line-height: 1.5; color: var(--t2); text-wrap: pretty; }
   .invite p + p { margin-top: 14px; }
-  .invite .perk { margin-top: 6px; color: var(--t1); font-weight: 500; }
+  .invite .perk { margin-top: 6px; }
   .invite .perk + p { margin-top: 18px; }
   .track { position: absolute; left: 0; bottom: 18px; width: 100%; height: auto; overflow: visible; }
   .track path { fill: none; stroke: var(--track); stroke-width: 4; }
@@ -148,11 +147,11 @@ import { NAME } from '../data/site.mjs';
   .faq { margin-top: 60px; }
   .faq h2 { margin-bottom: 8px; font-size: 30px; }
   details { border-bottom: 1px solid var(--line); }
-  summary { list-style: none; cursor: pointer; min-height: 44px; font-weight: 600; font-size: 15px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  summary { list-style: none; cursor: pointer; min-height: 44px; font-weight: 600; font-size: 18px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   summary::-webkit-details-marker { display: none; }
   .plus { color: var(--acc); font-size: 20px; line-height: 1; transition: transform .15s; }
   details[open] .plus { transform: rotate(45deg); }
-  details p { margin: 0 0 16px; max-width: 680px; font-size: 15px; line-height: 1.6; color: var(--t2); }
+  details p { margin: 0 0 16px; max-width: 680px; font-size: 16px; line-height: 1.6; color: var(--t2); }
 
   /* The subway line runs down its own lane on the left, with a station at each section. It passes behind the sign-up card. */
   @media (min-width: 821px) {
@@ -167,6 +166,18 @@ import { NAME } from '../data/site.mjs';
     .us { align-items: flex-start; }
     .us::after { top: 117px; }
     .faq::after { top: 8px; }
+  }
+  /* On a computer the invitation fills its panel: words spread out and centered, patch centered on the tracks below */
+  @media (min-width: 1141px) {
+    .join { grid-template-columns: minmax(0, 480fr) minmax(0, 630fr); }
+    /* Headline, words and patch sit together as one group in the middle of the panel */
+    .invite { display: flex; flex-direction: column; justify-content: center; padding: 24px; text-align: center; }
+    .up { display: contents; }
+    .up h2 span { font-size: min(52px, 10.2cqi); }
+    .invite h3 { margin-top: 28px; font-size: 28px; }
+    .invite .perk { margin-top: 14px; font-size: 20px; text-wrap: balance; }
+    .up img { position: relative; inset: auto; order: 1; align-self: center; width: 196px; margin-top: 52px; }
+    .track { position: static; order: 2; flex: none; width: calc(100% + 48px); margin: -112px -24px 24px; } /* the train line runs behind the patch */
   }
   @media (max-width: 1140px) {
     .join { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 40px; }
@@ -183,6 +194,8 @@ import { NAME } from '../data/site.mjs';
   @media (max-width: 720px) {
     .app { margin-top: 24px; padding-top: 0; border-top: 0; }
     .app h2 { line-height: 1.25; }
+    .app h2 span { text-wrap: balance; }
+    .app h2 { text-wrap: balance; }
     .lead { margin-top: 10px; font-size: 15px; line-height: 1.4; }
     .note { margin-top: 4px; text-align: center; }
 
@@ -219,5 +232,6 @@ import { NAME } from '../data/site.mjs';
     .us p { font-size: 15px; line-height: 1.5; }
     .us { order: 1; } .faq { order: 2; } /* the form comes before the founders */
     .faq h2 { font-size: 24px; }
+    summary { font-size: 17px; }
   }
 </style>

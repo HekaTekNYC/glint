@@ -18,6 +18,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   <div class="card ans">
     <p class="ans-word swap" id="ans-word">…</p>
     <p class="ans-why swap" id="ans-why">Checking live trains.</p>
+    <p class="tip swap" id="ans-tip" hidden></p>
     <p class="stale" id="ans-stale" hidden>Train times may not be real time.</p>
     <p class="at swap"><span class="at-t" id="at-tile"><img src="/lines/line-6.svg" alt="" /></span><span id="good-stop">6 train</span></p>
     <div class="rows swap" id="good-rows"></div>
@@ -87,15 +88,29 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     $('ans-open').focus();
   });
 
+  /** The words at the top of the card. When one direction is worse than the other, they name both, so nobody trusts the wrong one. */
+  function headline(a) {
+    const best = a.best ?? a, both = Boolean(a.other), lower = (t) => (/^(No|[A-Z][a-z]+) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+    const inDir = (dir, why) => (both && !why.startsWith('The MTA') ? `${dir}: ${lower(why)}` : why);
+    if (best.answer !== a.answer) {
+      const say = (x) => `${x.direction}: ${WORDS[x.answer].toLowerCase()}`;
+      return { answer: 'kinda', word: 'Depends.', why: `${say(best)} ${say(a)}`, tip: `${inDir(a.direction, a.why)} ${a.todo}` };
+    }
+    if (best.answer === 'yeah') return { answer: 'yeah', word: WORDS.yeah, why: best.why, tip: '' };
+    return { answer: best.answer, word: WORDS[best.answer], why: inDir(best.direction, best.why), tip: best.todo };
+  }
+
   /** Swaps everything in the card at once */
   function show(id, a) {
-    const ok = Boolean(a), top = ok && (a.best ?? a);
+    const ok = Boolean(a), top = ok && headline(a);
     const pick = picks.find((p) => p.dataset.line === id);
     box.style.setProperty('--line-color', pick.dataset.color);
     box.dataset.blue = String(['A', 'C', 'E', 'SIR'].includes(id));
     box.dataset.answer = ok ? top.answer : 'unknown';
-    $('ans-word').textContent = ok ? WORDS[top.answer] : "Can't tell.";
+    $('ans-word').textContent = ok ? top.word : "Can't tell.";
     $('ans-why').textContent = ok ? top.why : "The live train data isn't loading right now.";
+    $('ans-tip').textContent = ok ? top.tip : "We'll keep trying every 30 seconds.";
+    $('ans-tip').hidden = !$('ans-tip').textContent;
     $('ans-stale').hidden = !(ok && a.feedAt && Date.now() / 1000 - a.feedAt > STALE_SEC);
 
     const clock = ok && new Date(a.checkedAt * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
@@ -136,7 +151,7 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
     if (mine !== request) return; // they've already picked another train
     show(id, a);
     if (picked) {
-      $('good-live').textContent = `${$('good-stop').textContent}. ${$('ans-word').textContent} ${$('ans-why').textContent}`;
+      $('good-live').textContent = `${$('good-stop').textContent}. ${$('ans-word').textContent} ${$('ans-why').textContent} ${$('ans-tip').textContent}`.trim();
       // Only the answer is counted. The line someone rides is not sent to analytics.
       window.umami?.track('you_good_checked', { answer: a ? a.answer : 'unknown' });
     }
@@ -192,6 +207,8 @@ const lines = LINE_ORDER.map((id) => LINES.find((l) => l.id === id));
   .good:is([data-answer='off'], [data-answer='unknown']) .ans-word { font-size: 48px; }
   .ans-why { margin-top: 10px; font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: pretty; }
   .good[data-answer='idle'] .ans-why { font-weight: 400; color: var(--t2); }
+  .tip { margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--t2); text-wrap: pretty; }
+  .tip[hidden] { display: none; }
   .stale { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--t3); }
   .stale[hidden] { display: none; }
   /* The app's blue MTA pill */
